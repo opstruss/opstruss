@@ -75,52 +75,77 @@ func (e *engine) backendOf(p *model.Project) (state.Backend, *pluginBackend, err
 }
 
 func (e *engine) startBackend(p *model.Project) (state.Backend, *pluginBackend, error) {
-	bs := e.backends
 	b := p.Backend
 	if b == nil || b.Local {
-		bs.mu.Lock()
-		defer bs.mu.Unlock()
-		if bs.local == nil {
-			bs.local = state.NewLocal(filepath.Join(e.root, "state"))
-		}
-		return bs.local, nil, nil
+		return e.localBackend(), nil, nil
 	}
 	pkg := b.Package
 	if pkg == nil || pkg.Plugin == nil || pkg.Plugin.Backend == nil {
 		return nil, nil, fmt.Errorf("backend %s is not a plugin backend", b.Uses)
 	}
-	pl := pkg.Plugin
 	given := map[string]any{}
 	if d := pkg.Decl; d != nil {
 		maps.Copy(given, d.With)
 	}
 	maps.Copy(given, b.With)
+	allowed := slices.Clone(b.Pass)
+	if d := pkg.Decl; d != nil {
+		allowed = append(allowed, d.Pass...)
+	}
+	pb, err := e.pluginBackend(p, b.Uses, pkg, given, allowed)
+	if err != nil {
+		return nil, nil, err
+	}
+	return pb, pb, nil
+}
+
+// localBackend is the local backend of the checkout.
+func (e *engine) localBackend() *state.Local {
+	bs := e.backends
+	bs.mu.Lock()
+	defer bs.mu.Unlock()
+	if bs.local == nil {
+		bs.local = state.NewLocal(filepath.Join(e.root, "state"))
+	}
+	return bs.local
+}
+
+// pluginBackend runs the program of pkg, the plugin of a backend that p
+// names as name, with given as its with: and allowed as its pass:, or
+// returns the one that runs with the same inputs already. backend.json
+// keeps with: as given resolves it, but for the inputs that hold a
+// sensitive value, which it keeps as written: the file holds no secret,
+// and a changed input still finds the backend where it was.
+func (e *engine) pluginBackend(p *model.Project, name string, pkg *model.Package, given map[string]any, allowed []string) (*pluginBackend, error) {
+	bs := e.backends
+	pl := pkg.Plugin
 	vars, err := e.backendVars()
 	if err != nil {
-		return nil, nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
+		return nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
 	}
 	s := &expr.Scope{Dir: p.DirOf("backend"), Vars: vars, Marks: map[string]any{"inputs": e.inputMarks, "locals": e.localMarks}}
 	v, marks, err := expr.EvalMarked(given, s)
 	if err != nil {
-		return nil, nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
+		return nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
 	}
 	values := v.(map[string]any)
 	m, _ := marks.(map[string]any)
+	kept := map[string]any{}
 	for k, val := range values {
 		switch {
 		case pl.Inputs[k] != nil && pl.Inputs[k].Sensitive:
 			e.known("input "+k+" of the backend", val)
+			kept[k] = given[k]
 		case m[k] != nil:
 			e.hide(val, m[k])
+			kept[k] = given[k]
+		default:
+			kept[k] = val
 		}
 	}
 	inputs, err := conform(pl.Inputs, values, given, s)
 	if err != nil {
-		return nil, nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
-	}
-	allowed := slices.Clone(b.Pass)
-	if d := pkg.Decl; d != nil {
-		allowed = append(allowed, d.Pass...)
+		return nil, e.redact.Err(fmt.Errorf("backend: with: %w", err))
 	}
 	var pass []string
 	for _, kv := range e.opts.Environ {
@@ -132,26 +157,26 @@ func (e *engine) startBackend(p *model.Project) (state.Backend, *pluginBackend, 
 	}
 	slices.Sort(pass)
 	search := e.pluginPath(pkg)
-	for _, name := range pl.Requires {
-		if _, err := plugin.LookPath(name, search); err != nil {
-			return nil, nil, fmt.Errorf("backend %s requires %s, which is not in PATH", b.Uses, name)
+	for _, req := range pl.Requires {
+		if _, err := plugin.LookPath(req, search); err != nil {
+			return nil, fmt.Errorf("backend %s requires %s, which is not in PATH", name, req)
 		}
 	}
 	key := expr.JSON(map[string]any{"dir": pkg.Dir, "inputs": inputs, "pass": pass})
 	bs.mu.Lock()
 	defer bs.mu.Unlock()
 	if pb := bs.plugin[key]; pb != nil {
-		return pb, pb, nil
+		return pb, nil
 	}
 	// The call has no env:, so its program has no files to write.
 	c := &plugin.Call{Command: *pl.Backend.Run, Base: p.DirOf("backend"), PluginDir: pkg.Dir, BinDirs: pkg.BinDirs,
 		Pass: pass, Inputs: inputs, Backend: true}
 	prog, err := e.outside().Prepare(c, "")
 	if err != nil {
-		return nil, nil, fmt.Errorf("backend %s: %w", b.Uses, err)
+		return nil, fmt.Errorf("backend %s: %w", name, err)
 	}
-	pb := &pluginBackend{name: b.Uses, prog: prog, log: e.backendLine, dead: e.holderDead, took: e.tookLock, stays: e.lockStays}
-	pb.file = state.BackendFile{Uses: b.Uses, With: given, Pass: allowed}
+	pb := &pluginBackend{name: name, prog: prog, log: e.backendLine, dead: e.holderDead, took: e.tookLock, stays: e.lockStays}
+	pb.file = state.BackendFile{Uses: name, With: kept, Pass: allowed}
 	pb.lockSource = pkg.Dir
 	if id := pkg.Source; id != nil {
 		pb.file.Uses, pb.file.Commit, pb.file.Hash = id.Key(), id.Commit, id.Hash
@@ -163,13 +188,35 @@ func (e *engine) startBackend(p *model.Project) (state.Backend, *pluginBackend, 
 	}
 	pb.source = identitySource(pb.file.Uses)
 	if err := pb.begin(); err != nil {
-		return nil, nil, e.redact.Err(fmt.Errorf("backend %s: %w", b.Uses, err))
+		return nil, e.redact.Err(fmt.Errorf("backend %s: %w", name, err))
 	}
 	if bs.plugin == nil {
 		bs.plugin = map[string]*pluginBackend{}
 	}
 	bs.plugin[key] = pb
-	return pb, pb, nil
+	return pb, nil
+}
+
+// recordedBackend runs the backend that backend.json kept the state of
+// scope in, as it was: its plugin at the pin of then, with with: and pass:
+// as kept, and checks that it starts at the location kept before anything
+// reads it.
+func (e *engine) recordedBackend(scope string, was *state.BackendFile) (*pluginBackend, error) {
+	pkg, err := e.p.BackendAt(was.Uses, was.Commit, was.Hash)
+	if err != nil {
+		return nil, fmt.Errorf("backend %s, which this checkout keeps the state of %s in: %w", was.Uses, scopeText(scope), err)
+	}
+	pb, err := e.pluginBackend(e.p, was.Uses, pkg, was.With, was.Pass)
+	if err != nil {
+		// with: keeps a sensitive value as written, which reads the project.
+		return nil, fmt.Errorf("this checkout keeps the state of %s in %s through %s, whose backend does not start: %w; keep the secrets and inputs that its with: reads in the project files until opstruss state migrate has moved the state",
+			scopeText(scope), was.Location, identitySource(was.Uses), err)
+	}
+	if at := pb.where(); at != was.Location {
+		return nil, fmt.Errorf("this checkout keeps the state of %s in %s through %s, and that backend starts at %s now; give it what reached %s, such as its environment, and run opstruss state migrate %s again",
+			scopeText(scope), was.Location, pb.source, at, was.Location, scopeFlag(scope))
+	}
+	return pb, nil
 }
 
 // backendVars are what with: of a backend reads before the state opens,
@@ -656,7 +703,12 @@ func (e *engine) openStore(p *model.Project) (*state.Store, error) {
 	s.Key = e.dataKey
 	s.Known = func(_, _ string, v any) bool { return e.redact.Contains(v) }
 	s.Opened = func(v any) { e.redact.Add(v) }
-	if err := e.checkOrigin(p.StackName, pb, s); err != nil {
+	err = e.checkOrigin(p.StackName, pb, s)
+	if to := s.MovedTo(); err == nil && to != "" {
+		err = fmt.Errorf("%w; name that backend in the project files, then run opstruss state migrate %s in this checkout",
+			&state.MovedError{Stack: p.StackName, To: to}, scopeFlag(p.StackName))
+	}
+	if err != nil {
 		if !e.opts.report {
 			return nil, err
 		}
@@ -736,12 +788,8 @@ func (e *engine) checkOrigin(scope string, pb *pluginBackend, s *state.Store) er
 		}
 	}
 	if !s.HasMeta() {
-		init := "opstruss init --stack " + scope
-		if scope == model.GlobalScope {
-			init = "opstruss init"
-		}
 		return &noMetaError{fmt.Sprintf("%s has no state in %s; start it there with %s, or move its state there with opstruss state migrate %s",
-			what, pb.location, init, flag)}
+			what, pb.location, initCommand(scope), flag)}
 	}
 	return e.keepOrigin(scope, pb, was)
 }

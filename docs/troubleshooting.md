@@ -66,6 +66,16 @@ A stack starts in a plugin backend only with
 checkout that names another place than the team does would start an
 empty copy of the stack.
 
+## The state of a stack moved
+
+```text
+opstruss: the state of stack prod moved to s3://acme-opstruss/platform-v2/ with opstruss state migrate; name that backend in the project files, then run opstruss state migrate --stack prod in this checkout
+```
+
+Another checkout moved the state of the stack to a new backend. Pull the
+project files that name it, then run `opstruss state migrate --stack prod`
+in this checkout, which copies nothing and keeps the new place.
+
 ## context changed
 
 ```text

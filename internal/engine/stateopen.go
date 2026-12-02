@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -25,9 +26,9 @@ type StateInit struct {
 // once a plugin backend passed the probe, and writes backend.json there.
 // A scope that has _meta keeps it, and one whose state this checkout keeps
 // elsewhere is refused, as a run refuses it.
-func InitState(opts Options) (*StateInit, error) {
+func InitState(ctx context.Context, opts Options) (*StateInit, error) {
 	opts.report, opts.stateOnly = true, true
-	e, err := load(opts)
+	e, err := loadContext(ctx, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -44,8 +45,20 @@ func InitState(opts Options) (*StateInit, error) {
 	if e.store.HasMeta() {
 		return res, nil
 	}
+	// state migrate holds the lock while it copies a scope here, which has
+	// no _meta until the copy is done, and then has the state.
+	h := state.NewHolder(state.NewRunID(), e.host)
+	what := "_meta of " + scopeText(e.p.StackName)
+	token, err := e.waitKey(ctx, e.store.Backend, state.MetaLockKey(e.p.StackName), what, h)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = e.store.UnlockMeta(token) }()
+	if data, _, err := e.store.MetaData(); err != nil || data != nil {
+		return res, err
+	}
 	if plugin {
-		if err := state.Probe(pb, state.NewHolder(state.NewRunID(), e.host)); err != nil {
+		if err := state.Probe(pb, h); err != nil {
 			return nil, fmt.Errorf("backend %s at %s does not keep the contract that the state needs, %w", pb.name, pb.location, err)
 		}
 	}

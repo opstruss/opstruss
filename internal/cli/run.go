@@ -273,6 +273,8 @@ func askVerb(q engine.Question) string {
 		return "Run"
 	case q.Op == "unlock":
 		return "Release the lock of"
+	case q.Op == "migrate":
+		return "Move the state of"
 	}
 	return "Apply"
 }

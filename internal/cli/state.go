@@ -5,10 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/opstruss/opstruss/internal/daemon"
 	"github.com/opstruss/opstruss/internal/model"
 	"github.com/opstruss/opstruss/internal/sources"
 	"github.com/opstruss/opstruss/internal/state"
@@ -22,7 +26,7 @@ func (a *app) stateCommand() *cobra.Command {
 		Long:  "Read and repair the state of a stack without touching its storage.",
 		Args:  cobra.NoArgs,
 	}
-	cmd.AddCommand(a.stateList(), a.statePull(), a.statePush(), a.stateRm())
+	cmd.AddCommand(a.stateList(), a.statePull(), a.statePush(), a.stateRm(), a.stateMigrate())
 	a.globalFlag(cmd, true)
 	return cmd
 }
@@ -90,6 +94,8 @@ type listEntry struct {
 func (e listEntry) status() string {
 	var parts []string
 	switch {
+	case e.Tombstone != nil && e.Tombstone.Migrated != "":
+		parts = append(parts, "migrated to "+e.Tombstone.Migrated)
 	case e.Tombstone != nil && e.Tombstone.MovedTo != "":
 		parts = append(parts, "moved to "+e.Tombstone.MovedTo)
 	case e.Tombstone != nil:
@@ -175,6 +181,9 @@ func movedTo(moved []*model.Move, addr string) string {
 // kvStatus is the line of state list for a key of kv.
 func kvStatus(k state.KVInfo, now time.Time) string {
 	parts := []string{"kv"}
+	if t := k.Tombstone; t != nil && t.Migrated != "" {
+		return "kv, migrated to " + t.Migrated
+	}
 	if k.Sensitive {
 		parts = append(parts, "sensitive")
 	}
@@ -390,4 +399,73 @@ func (a *app) rmKV(s *state.Store, name, ifMatch string, force bool) (err error)
 	}
 	fmt.Fprintf(a.stdout, "_kv/%s: removed\n", name)
 	return nil
+}
+
+func (a *app) stateMigrate() *cobra.Command {
+	var yes bool
+	cmd := &cobra.Command{
+		Use:   "migrate",
+		Short: "Move the state of the stack to the backend the project names",
+		Long: "Move the state of the stack, or of the global scope with --global, from the backend that this checkout keeps it in " +
+			"to the backend that the project names now, once you agree to the summary, or with --yes. " +
+			"The backend it leaves keeps a tombstone of each record, and runs there stop. A move that stopped finishes when it runs again.",
+		Example: `  opstruss state migrate --stack prod
+  opstruss state migrate --global --yes`,
+		Args: cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			req, err := a.request(nil)
+			if err != nil {
+				return err
+			}
+			req.Yes = yes
+			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
+			m, err := a.api().Migrate(ctx, req)
+			if err != nil {
+				return err
+			}
+			if m.Unapproved {
+				a.hintApproval(2, yes, "state migrate")
+				return exitCode(2)
+			}
+			if a.json {
+				return a.printJSON(m)
+			}
+			what := "stack " + m.Scope
+			if m.Scope == model.GlobalScope {
+				what = "the global scope"
+			}
+			switch m.Done {
+			case "nothing":
+				fmt.Fprintf(a.stdout, "%s: nothing to migrate; its state is in %s\n", what, m.ToName)
+				return nil
+			case "moved":
+				fmt.Fprintf(a.stdout, "%s: moved %s and %s to %s; %s keeps a tombstone of each\n", what, some(m.Records, "record"), some(m.KV, "kv key"), m.ToName, m.FromName)
+			default:
+				fmt.Fprintf(a.stdout, "%s: the state is in %s already; this checkout keeps it there now\n", what, m.ToName)
+				if m.Left > 0 {
+					verb := "stay"
+					if m.Left == 1 {
+						verb = "stays"
+					}
+					fmt.Fprintf(a.stdout, "%s: %s of it %s unused in %s\n", what, some(m.Left, "record"), verb, m.FromName)
+				}
+			}
+			root := filepath.Join(req.Dir, ".opstruss")
+			if m.Scope != model.GlobalScope && daemon.Alive(root, m.Scope) {
+				fmt.Fprintf(a.stderr, "warning: the daemon of %s keeps the backend it started with; restart it with opstruss stop --stack %s, then opstruss up -d --stack %s\n", what, m.Scope, m.Scope)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "move the state without asking, as in CI")
+	return cmd
+}
+
+// some is n of noun: a record, or 3 records.
+func some(n int, noun string) string {
+	if n == 1 {
+		return "a " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }

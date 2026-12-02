@@ -29,7 +29,8 @@
           "required": ["to", "data"]
         }
       }
-    }
+    },
+    "moved_to": { "type": "string", "minLength": 1, "description": "The location of the backend that opstruss state migrate moved the stack to, where its runs go on; no run uses the state here again. version is 2 then, which an older OpsTruss refuses." }
   },
   "required": ["version", "project"]
 }

@@ -96,6 +96,10 @@ type Options struct {
 	// inputs that the backend reads: a required input without a value
 	// fails only where it is read.
 	stateOnly bool
+	// migrating says that the caller opens the backends of the scope
+	// itself, the one it leaves and the one it moves to, as state migrate
+	// does, so the state is not opened.
+	migrating bool
 }
 
 // Question is a change that waits for approval, or with Items, several
@@ -385,6 +389,10 @@ func loadContext(ctx context.Context, opts Options) (*engine, error) {
 	}
 	if e.host, err = state.HostID(); err != nil {
 		return nil, err
+	}
+	if opts.migrating {
+		loaded = true
+		return e, nil
 	}
 	if e.store, err = e.openStore(p); err != nil {
 		return nil, err

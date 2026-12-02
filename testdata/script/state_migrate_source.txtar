@@ -1,0 +1,65 @@
+# state migrate opens the backend that backend.json keeps at the pin of
+# its plugin then: the lock may pin another commit since, whose plugin
+# reads the same with: no longer, and the lock stays as it is.
+
+env HOME=$WORK/home
+sourcerepo repo
+
+exec opstruss init --stack default
+exec opstruss up --yes
+exec sh -c 'grep -qF "$(git -C repo rev-parse HEAD)" .opstruss/state/default/backend.json'
+
+# the next commit of the plugin needs an input that backend.json lacks
+cp fb2.yaml repo/fb/opstruss.plugin.yaml
+exec git -C repo commit -qam zone
+exec git -C repo tag -f v1
+cp s2.yaml opstruss.yaml
+exec opstruss uses update
+cp opstruss.lock before.lock
+exec sh -c '! grep -qF "$(git -C repo rev-parse HEAD)" .opstruss/state/default/backend.json'
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and 0 kv keys to fake:.*/s2 through github.com/opstruss/catalog/fb; fake:.*/s1 through github.com/opstruss/catalog/fb keeps a tombstone of each$'
+cmp opstruss.lock before.lock
+exec sh -c 'grep -qF "$(git -C repo rev-parse HEAD)" .opstruss/state/default/backend.json'
+exec opstruss plan
+stdout '^default/web: unchanged$'
+
+-- opstruss.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: github.com/opstruss/catalog/fb@v1
+  with: {dir: s1}
+units:
+  web:
+    run: echo web ran
+-- s2.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: github.com/opstruss/catalog/fb@v1
+  with: {dir: s2, zone: eu}
+units:
+  web:
+    run: echo web ran
+-- repo/README.md --
+v1
+-- repo/fb/opstruss.plugin.yaml --
+opstruss: "1.1"
+name: fb
+description: A backend for tests that keeps each key as a file in a directory
+requires: [fakebackend]
+inputs:
+  dir: {type: string, required: true}
+backend:
+  run: [fakebackend]
+-- fb2.yaml --
+opstruss: "1.1"
+name: fb
+description: A backend for tests that keeps each key as a file in a directory
+requires: [fakebackend]
+inputs:
+  dir: {type: string, required: true}
+  zone: {type: string, required: true}
+backend:
+  run: [fakebackend]

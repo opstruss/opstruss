@@ -1,0 +1,441 @@
+# opstruss state migrate moves the state of a scope from the backend that
+# backend.json names to the one in the project files: from the local
+# backend to a plugin backend and back, once approved; a second checkout
+# finds the state moved; a stale copy stays out; the global scope moves
+# on its own; a unit that keeps the state of its tool in tool/ stops it.
+
+env HOME=$WORK/home
+
+# from the local backend to a plugin backend, once approved
+cd $WORK/one
+exec opstruss up --yes
+exec opstruss remember
+exec opstruss state rm gone
+exec sh -c 'opstruss state pull web > ../web.json 2> ../web.etag'
+cp ../fake.yaml opstruss.yaml
+! exec opstruss plan
+stderr 'has 2 records in the local backend of this checkout, and the project now keeps its state in fake:.*/store; move it there with opstruss state migrate --stack default$'
+! exec opstruss state migrate
+stderr '^changes need approval: run state migrate at a terminal, or with --yes$'
+! exists .opstruss/state/default/backend.json
+exec opstruss state migrate --yes
+stdout '^stack default: moved 2 records and a kv key to fake:.*/store through \.\./testplugins/fakebackend; the local backend keeps a tombstone of each$'
+exists .opstruss/state/default/backend.json
+grep '"moved_to": "fake:' .opstruss/state/default/_meta
+grep '"version": 2,' .opstruss/state/default/_meta
+grep '"version": 1,' $WORK/store/default/_meta
+! grep moved_to $WORK/store/default/_meta
+grep '"migrated": "fake:' .opstruss/state/default/web/state.json
+grep '"migrated": "fake:' .opstruss/state/default/_kv/last
+exec opstruss state list
+stdout '^default/web\tok$'
+stdout '^default/gone\tforgotten$'
+stdout '^_kv/last\tkv$'
+exec opstruss plan
+stdout '^default/web: unchanged$'
+exec opstruss state migrate
+stdout '^stack default: nothing to migrate; its state is in fake:.*/store through \.\./testplugins/fakebackend$'
+
+# a copy pulled before the move is stale once the record changed there
+cp ../fake2.yaml opstruss.yaml
+exec opstruss up --yes
+! exec sh -c 'opstruss state push web --if-match "$(cut -d" " -f2 ../web.etag)" < ../web.json'
+stderr 'web changed since the pull \(etag .*, not .*\); pull it again$'
+
+# and back to the local backend, which the state left once: what it kept
+# there that the state no longer has goes, as the tombstone of gone
+exec opstruss state rm gone
+stdout '^default/gone: removed the tombstone$'
+cp ../local2.yaml opstruss.yaml
+! exec opstruss plan
+stderr 'this checkout keeps the state of stack default in fake:.*/store through \.\./testplugins/fakebackend, and the project now keeps it in the local backend; move it with opstruss state migrate --stack default$'
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and a kv key to the local backend; fake:.*/store through \.\./testplugins/fakebackend keeps a tombstone of each$'
+! exists .opstruss/state/default/backend.json
+! grep moved_to .opstruss/state/default/_meta
+grep '"version": 1,' .opstruss/state/default/_meta
+grep '"moved_to": "file://' $WORK/store/default/_meta
+grep '"version": 2,' $WORK/store/default/_meta
+grep '"migrated": "file://' $WORK/store/default/web/state.json
+exec opstruss state list
+stdout '^default/web\tok$'
+! stdout gone
+stdout '^_kv/last\tkv$'
+exec opstruss plan
+stdout '^default/web: unchanged$'
+
+# a second checkout of a shared backend finds the state moved, and keeps
+# it in the new place without copying anything
+cd $WORK/a
+exec opstruss init --stack default
+exec opstruss up --yes
+cd $WORK/b
+exec opstruss plan
+stdout '^default/web: unchanged$'
+cd $WORK/a
+cp ../s2.yaml opstruss.yaml
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and 0 kv keys to fake:.*/s2 through \.\./testplugins/fakebackend; fake:.*/s1 through \.\./testplugins/fakebackend keeps a tombstone of each$'
+cp ../s2b.yaml opstruss.yaml
+exec opstruss up --yes
+exec opstruss state pull web
+cp stdout $WORK/web-s2.json
+cd $WORK/b
+! exec opstruss plan
+stderr 'the state of stack default moved to fake:.*/s2 with opstruss state migrate; name that backend in the project files, then run opstruss state migrate --stack default in this checkout$'
+! exec opstruss state migrate
+stderr 'the state of stack default moved to fake:.*/s2 with opstruss state migrate; name that backend in the project files, then run opstruss state migrate --stack default again$'
+exec opstruss state list
+stderr '^warning: the state of stack default moved to fake:.*/s2 with opstruss state migrate'
+stdout '^default/web\tmigrated to fake:.*/s2$'
+cp ../s2b.yaml opstruss.yaml
+! exec opstruss plan
+stderr 'this checkout keeps the state of stack default in fake:.*/s1 through \.\./testplugins/fakebackend, and the project now names fake:.*/s2 through \.\./testplugins/fakebackend; move it with opstruss state migrate --stack default$'
+exec opstruss state migrate
+stdout '^stack default: the state is in fake:.*/s2 through \.\./testplugins/fakebackend already; this checkout keeps it there now$'
+exec opstruss state pull web
+cmp stdout $WORK/web-s2.json
+exec opstruss plan
+stdout '^default/web: unchanged$'
+
+# one with records of its own in its local backend leaves them, marked
+cd $WORK/d
+exec opstruss up --yes
+cp ../s2b.yaml opstruss.yaml
+! exec opstruss plan
+stderr 'has a record in the local backend of this checkout'
+! exec opstruss state migrate
+stderr '^changes need approval: run state migrate at a terminal, or with --yes$'
+exec opstruss state migrate --yes
+stdout '^stack default: the state is in fake:.*/s2 through \.\./testplugins/fakebackend already; this checkout keeps it there now$'
+stdout '^stack default: a record of it stays unused in the local backend$'
+grep '"moved_to": "fake:' .opstruss/state/default/_meta
+exec opstruss state pull web
+cmp stdout $WORK/web-s2.json
+exec opstruss plan
+stdout '^default/web: unchanged$'
+
+# another plugin that reaches the same place moves nothing
+cd $WORK/f
+exec cp -R ../testplugins/fakebackend ../fb2
+exec opstruss init --stack default
+exec opstruss up --yes
+cp ../f2.yaml opstruss.yaml
+! exec opstruss plan
+stderr 'and the project now names fake:.*/s5 through \.\./fb2; move it with opstruss state migrate --stack default$'
+exec opstruss state migrate
+stdout '^stack default: the state is in fake:.*/s5 through \.\./fb2 already; this checkout keeps it there now$'
+! grep moved_to $WORK/s5/default/_meta
+exec opstruss plan
+stdout '^default/web: unchanged$'
+
+# two plugin backends with the state: nothing moves over another
+cd $WORK/e
+exec opstruss init --stack default
+cp ../s2.yaml opstruss.yaml
+! exec opstruss state migrate --yes
+stderr 'both fake:.*/s4 through \.\./testplugins/fakebackend and fake:.*/s2 through \.\./testplugins/fakebackend have the state of stack default, and migrate moves no state over another; to keep the one in fake:.*/s2 through \.\./testplugins/fakebackend, remove .opstruss/state/default/backend.json, which names the other$'
+
+# a new checkout whose backend names a place without the state stops
+cd $WORK/c
+! exec opstruss plan
+stderr 'stack default has no state in fake:.*/s3; start it there with opstruss init --stack default, or move its state there with opstruss state migrate --stack default$'
+! exec opstruss state migrate --yes
+stderr 'stack default has no state in the local backend, so nothing moves; start it in fake:.*/s3 through \.\./testplugins/fakebackend with opstruss init --stack default$'
+
+# keys of the stack in a place without its _meta are no copy of this
+# state, so nothing moves over them
+cd $WORK/h
+exec opstruss up --yes
+mkdir $WORK/s6/default/stray
+cp ../stray.json $WORK/s6/default/stray/state.json
+cp ../s6.yaml opstruss.yaml
+! exec opstruss state migrate --yes
+stderr 'fake:.*/s6 through \.\./testplugins/fakebackend has a key of stack default without its _meta, such as default/stray/state.json, which the local backend does not have, so they are no copy of this state; remove them from that storage, or keep the state in another place$'
+! grep moved_to .opstruss/state/default/_meta
+rm $WORK/s6/default/stray/state.json
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and 0 kv keys to fake:.*/s6 '
+
+# tool/ with the state of a tool stops it, until the tool moved it
+cd $WORK/tool
+exec opstruss up --yes
+exists .opstruss/state/default/infra/tool
+cp ../toolfake.yaml opstruss.yaml
+! exec opstruss state migrate --yes
+stderr 'unit infra keeps the state of its tool in tool/ of the local backend, which opstruss state migrate does not move: with the local backend still in the project files, give the unit a backend of its tool, move its state there with opstruss exec infra -- <the tool.s own migration>, such as tofu init -migrate-state, and run opstruss state rm infra --tool before you migrate$'
+cp ../toollocal.yaml opstruss.yaml
+exec opstruss state rm infra --tool
+cp ../toolfake.yaml opstruss.yaml
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and 0 kv keys to fake:.*/tstore'
+
+# the global scope moves on its own
+cd $WORK/g
+exec opstruss up --stack prod --yes
+cp ../gfake.yaml opstruss.yaml
+exec opstruss state migrate --stack prod --yes
+stdout '^stack prod: moved a record and 0 kv keys to fake:.*/gstore'
+! exec opstruss plan --stack prod
+stderr 'the global scope has a record in the local backend of this checkout, and the project now keeps its state in fake:.*/gstore; move it there with opstruss state migrate --global$'
+exec opstruss state migrate --global --yes
+stdout '^the global scope: moved a record and 0 kv keys to fake:.*/gstore'
+exec opstruss plan --stack prod
+stdout 'tools: unchanged$'
+stdout '^prod/zone: unchanged$'
+
+# backend.json keeps with: as resolved, but for a sensitive value, so the
+# backend that an input named opens where it was once the input changed
+cd $WORK/in
+exec opstruss init --stack default
+exec opstruss up --yes
+grep '"dir": "\.\./p1"' .opstruss/state/default/backend.json
+! exec opstruss plan --input place=../p2
+stderr 'this checkout keeps the state of stack default in fake:.*/p1 through \.\./testplugins/fakebackend, and the project now names fake:.*/p2 through \.\./testplugins/fakebackend; move it with opstruss state migrate --stack default$'
+exec opstruss state migrate --yes --input place=../p2
+stdout '^stack default: moved a record and 0 kv keys to fake:.*/p2 through \.\./testplugins/fakebackend; fake:.*/p1 through \.\./testplugins/fakebackend keeps a tombstone of each$'
+grep '"dir": "\.\./p2"' .opstruss/state/default/backend.json
+exec opstruss plan --input place=../p2
+stdout '^default/web: unchanged$'
+
+# with: keeps a sensitive value as written, which needs the secret in the
+# project files until the state moved
+cd $WORK/sec
+env FAKE_TOKEN=t0k3n
+exec opstruss init --stack default
+exec opstruss up --yes
+grep '"token": "\$\{\{ secrets.token \}\}"' .opstruss/state/default/backend.json
+cp ../seclocal.yaml opstruss.yaml
+! exec opstruss state migrate --yes
+stderr 'this checkout keeps the state of stack default in fake:.*/s7 through \.\./testplugins/fakebackend, whose backend does not start: backend: with: token: .*; keep the secrets and inputs that its with: reads in the project files until opstruss state migrate has moved the state$'
+! stderr t0k3n
+cp ../seclocal2.yaml opstruss.yaml
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and 0 kv keys to the local backend; '
+cd $WORK/in
+
+# a backend.json whose backend starts elsewhere now is read nowhere
+exec sh -c 'sed "s#\.\./p2#../p9#" .opstruss/state/default/backend.json > b.json && mv b.json .opstruss/state/default/backend.json'
+! exec opstruss state migrate --yes
+stderr 'this checkout keeps the state of stack default in fake:.*/p2 through \.\./testplugins/fakebackend, and that backend starts at fake:.*/p9 now; give it what reached fake:.*/p2, such as its environment, and run opstruss state migrate --stack default again$'
+! exists $WORK/p9/default
+
+-- one/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  web:
+    run: echo web ran
+  gone:
+    run: echo gone ran
+tasks:
+  remember:
+    steps:
+      - kv: {key: last, value: hello}
+-- fake.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../store}
+units:
+  web:
+    run: echo web ran
+tasks:
+  remember:
+    steps:
+      - kv: {key: last, value: hello}
+-- fake2.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../store}
+units:
+  web:
+    run: echo web ran again
+-- local2.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  web:
+    run: echo web ran again
+-- a/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s1}
+units:
+  web:
+    run: echo web ran
+-- b/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s1}
+units:
+  web:
+    run: echo web ran
+-- c/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s3}
+units:
+  web:
+    run: echo web ran
+-- d/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+units:
+  web:
+    run: echo web ran
+-- e/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s4}
+units:
+  web:
+    run: echo web ran
+-- s2.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s2}
+units:
+  web:
+    run: echo web ran
+-- tool/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  infra:
+    uses: ../testplugins/faketool
+-- toollocal.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  infra:
+    uses: ../testplugins/faketool
+-- toolfake.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../tstore}
+units:
+  infra:
+    uses: ../testplugins/faketool
+-- g/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+stacks:
+  prod: {}
+units:
+  tools:
+    global: true
+    run: echo tools
+  zone:
+    needs: [tools]
+    run: echo zone
+-- gfake.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../gstore}
+stacks:
+  prod: {}
+units:
+  tools:
+    global: true
+    run: echo tools
+  zone:
+    needs: [tools]
+    run: echo zone
+-- in/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+inputs:
+  place: {default: ../p1}
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: "${{ inputs.place }}"}
+units:
+  web:
+    run: echo web ran
+-- s2b.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s2}
+units:
+  web:
+    run: echo web ran again
+-- f/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s5}
+units:
+  web:
+    run: echo web ran
+-- f2.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../fb2
+  with: {dir: ../s5}
+units:
+  web:
+    run: echo web ran
+-- h/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  web:
+    run: echo web ran
+-- s6.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s6}
+units:
+  web:
+    run: echo web ran
+-- stray.json --
+{"version": 1, "id": "1b2e91d0", "address": "default/stray"}
+-- sec/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+secrets:
+  token: {env: FAKE_TOKEN}
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s7, token: "${{ secrets.token }}"}
+units:
+  web:
+    run: echo web ran
+-- seclocal.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  web:
+    run: echo web ran
+-- seclocal2.yaml --
+opstruss: "1.1"
+name: shop
+secrets:
+  token: {env: FAKE_TOKEN}
+units:
+  web:
+    run: echo web ran

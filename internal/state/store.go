@@ -60,7 +60,7 @@ func forgottenKey(stack, run string) string { return stack + "/_forgotten/" + ru
 type IncompleteError struct{ Stack string }
 
 func (e *IncompleteError) Error() string {
-	return fmt.Sprintf("stack %s has records but no _meta, so it is incomplete; restore _meta from _meta.backup with opstruss state push _meta", e.Stack)
+	return fmt.Sprintf("stack %s has records but no _meta, so it is incomplete: an opstruss state migrate that stopped finishes when it runs again; otherwise restore _meta from _meta.backup with opstruss state push _meta", e.Stack)
 }
 
 // Open reads the stack's _meta. A local stack without records has none
@@ -187,7 +187,9 @@ func (s *Store) decode(data []byte, address string) (*Record, error) {
 }
 
 // Put writes the record at address when it still has etag, or, with an
-// empty etag, when there is no record yet.
+// empty etag, when there is no record yet. A record it makes is taken back
+// when the stack moved meanwhile, as state migrate copies only the records
+// that its listing finds.
 func (s *Store) Put(address string, r *Record, etag string) (string, error) {
 	if g := s.at(address); g != s {
 		return g.Put(address, r, etag)
@@ -203,7 +205,17 @@ func (s *Store) Put(address string, r *Record, etag string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return s.Backend.Put(RecordKey(address), data, etag)
+	made, err := s.Backend.Put(RecordKey(address), data, etag)
+	if err != nil || etag != "" {
+		return made, err
+	}
+	if err := s.moved(); err != nil {
+		if derr := s.Backend.Delete(RecordKey(address), made); derr != nil && !errors.Is(derr, ErrNotExist) {
+			return "", fmt.Errorf("%w; the record made at %s stays: %v", err, address, derr)
+		}
+		return "", err
+	}
+	return made, nil
 }
 
 // Encode is a record as Put writes it: its sensitive values encrypted.

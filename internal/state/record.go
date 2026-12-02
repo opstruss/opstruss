@@ -19,6 +19,12 @@ const (
 	MetaVersion   = 1
 )
 
+// MetaMovedVersion is the version of a _meta that state migrate marked
+// moved_to, which this OpsTruss reads only with the mark: an older one,
+// which knows no mark, refuses it as newer rather than run on the state
+// that the stack left. A layout after version 1 takes version 3.
+const MetaMovedVersion = 2
+
 // recordMigrations turns a record of version v into version v+1, one
 // function per version.
 var recordMigrations = map[int]func(map[string]any) error{}
@@ -134,10 +140,13 @@ type Attempt struct {
 }
 
 // Tombstone is what stays at an address that moved or was forgotten, so
-// an old checkout cannot make a second unit there.
+// an old checkout cannot make a second unit there. Migrated is the location
+// of the backend that state migrate moved the key to, which keeps the rest
+// of the record, or of the value of kv, beside it.
 type Tombstone struct {
 	MovedTo   string `json:"moved_to,omitempty"`
 	Forgotten bool   `json:"forgotten,omitempty"`
+	Migrated  string `json:"migrated,omitempty"`
 	Run       string `json:"run"`
 	Time      string `json:"time"`
 }
@@ -148,6 +157,9 @@ type Meta struct {
 	Version int      `json:"version"`
 	Project string   `json:"project"`
 	Key     *DataKey `json:"key,omitempty"`
+	// MovedTo is the location of the backend that state migrate moved the
+	// stack to, where its runs go on; no run uses this one again.
+	MovedTo string `json:"moved_to,omitempty"`
 }
 
 // DataKey is the data key in its envelopes: one that age opens, and one
@@ -312,7 +324,7 @@ func EncodeMeta(m *Meta) ([]byte, error) { return encodeJSON(m) }
 
 // DecodeMeta reads _meta.
 func DecodeMeta(data []byte) (*Meta, error) {
-	if err := CheckVersion(data, "version", "_meta", MetaVersion); err != nil {
+	if err := CheckVersion(data, "version", "_meta", MetaMovedVersion); err != nil {
 		return nil, err
 	}
 	var m Meta
@@ -321,6 +333,9 @@ func DecodeMeta(data []byte) (*Meta, error) {
 	}
 	if m.Version < 1 {
 		return nil, fmt.Errorf("_meta: no version")
+	}
+	if m.Version == MetaMovedVersion && m.MovedTo == "" {
+		return nil, &NewerError{What: "_meta", Version: m.Version, Known: MetaVersion}
 	}
 	return &m, nil
 }

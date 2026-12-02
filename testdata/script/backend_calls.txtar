@@ -61,7 +61,8 @@ stderr 'backend scan default/: the storage stopped answering'
 
 # a kv write reads the names at once from a backend with scan, and gets
 # again only the one whose ttl passed, to remove it; without scan, it lists
-# the names and gets each
+# the names and gets each; a name that is new reads _meta again, which
+# state migrate may have marked since the run opened it
 cd ../kv
 exec opstruss init --stack default
 exec opstruss fill
@@ -161,6 +162,7 @@ delete default/_kv/old
 get default/_kv/job
 get default/_kv/old
 get default/_meta
+get default/_meta
 lock default/_kv.lock
 put default/_kv/job
 scan default/_kv/
@@ -186,6 +188,7 @@ get default/_kv/b
 get default/_kv/c
 get default/_kv/job
 get default/_kv/old
+get default/_meta
 get default/_meta
 list default/_kv/
 lock default/_kv.lock

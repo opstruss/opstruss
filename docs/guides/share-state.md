@@ -58,6 +58,49 @@ and keeps the backend in `.opstruss/state/<stack>/backend.json`; when the
 project later names another place, the commands of that checkout stop and
 name `opstruss state migrate`.
 
+## Move the state
+
+A stack that already keeps its state in the local backend, or in another
+bucket or prefix, moves it once `backend:` names the new place: the
+commands of the checkout stop until `opstruss state migrate` moves the
+state of the stack, or of the global scope with `--global`, from where
+this checkout keeps it to where the project names now.
+
+```sh
+opstruss state migrate --stack prod     # says what moves, and asks first
+opstruss state migrate --global --yes   # the global scope, without asking, as in CI
+```
+
+- It marks the state that it leaves first, so a run there, from any
+  checkout, stops and names the new place; OpsTruss 1.0 refuses that
+  state as newer. Then it copies each record and
+  kv key as it is, sensitive values encrypted with the same data key, and
+  leaves a tombstone in its place; `_meta` comes last.
+- A run that holds a unit meanwhile finishes it, and the record moves
+  with what the run did; a run that reaches a unit that moved stops there.
+- A migrate that stopped, as when its machine went down, finishes when it
+  runs again.
+- It opens the backend that it leaves as this checkout last kept it, so
+  keep the secrets and inputs that the old `with:` reads in the project
+  files until the move is done.
+- Each other checkout runs `opstruss state migrate` too, with the project
+  files that name the new place: it finds the state moved and copies
+  nothing. Records that it kept in its own local backend stay there,
+  unused.
+- A unit that keeps the state of its tool in `tool/` of the local backend
+  stops the move. While the project still keeps the stack in the local
+  backend, give the unit a backend of its tool, move the tool's state
+  there with `opstruss exec <unit> --`, and run
+  `opstruss state rm <unit> --tool`.
+- The records of runs in `.opstruss/runs/` stay on the machine. A daemon
+  of the stack keeps the backend it started with until
+  `opstruss stop` and `opstruss up -d`.
+
+The bucket can be a global unit of the project itself: make it while the
+global scope keeps its state in the local backend, then name it in
+`backend:` and move the global scope and each stack there. Move the state
+back to the local backend before a `destroy` takes the bucket away.
+
 ## In CI
 
 ```yaml

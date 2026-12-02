@@ -246,6 +246,27 @@ func (s *Session) Resolve(source string) (Identity, string, error) {
 	return id, dir, err
 }
 
+// ResolveAt fetches source at a pin it had once, such as the plugin of a
+// backend that backend.json keeps, whatever opstruss.lock pins now, which
+// it leaves as it is. Packages read from it have its provenance.
+func (s *Session) ResolveAt(source, commit, hash string) (Identity, string, error) {
+	id, err := Parse(source)
+	if err != nil {
+		return id, "", err
+	}
+	id.Commit, id.Hash = commit, hash
+	id, root, l, err := s.Cache.Git(s.ctx, id, false, false)
+	if err != nil {
+		return id, "", err
+	}
+	s.leases = append(s.leases, l)
+	// Under a key of its own, which no source has, so the pin of the lock
+	// that Resolve finds by its key stays.
+	s.resolved[id.Key()+"#"+id.Commit] = id
+	dir, err := Within(root, filepath.Join(root, filepath.FromSlash(id.Path)))
+	return id, dir, err
+}
+
 // Owner finds provenance inherited by relative paths inside a remote tree.
 func (s *Session) Owner(name string) (*Identity, string, error) {
 	for _, key := range slices.Sorted(maps.Keys(s.resolved)) {

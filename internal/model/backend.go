@@ -52,6 +52,34 @@ func (c *checker) backend() {
 	}
 }
 
+// BackendAt reads the plugin of a backend as backend.json keeps it: a
+// source at the pin it had then, which opstruss.lock may have moved since,
+// or a path of the project. A source that the project no longer uses is
+// read too, as state migrate opens the backend that the project left.
+func (p *Project) BackendAt(uses, commit, hash string) (*Package, error) {
+	c := &checker{p: p, pkgs: map[string]*Package{}, comps: &components{read: map[string]*Project{}, reading: map[string]bool{}},
+		cats: map[string]*Catalog{}}
+	var pkg *Package
+	var err error
+	if strings.HasPrefix(uses, "github.com/") {
+		var dir string
+		if _, dir, err = p.Sources.ResolveAt(uses, commit, hash); err == nil {
+			pkg, err = c.pkg(uses, nil, dir)
+		}
+	} else {
+		pkg, err = c.pkg(uses, nil, filepath.Join(p.Dir, filepath.FromSlash(uses)))
+	}
+	switch {
+	case err != nil:
+		return nil, err
+	case len(c.probs) > 0:
+		return nil, c.probs
+	case pkg.broken || pkg.Plugin == nil || pkg.Plugin.Backend == nil:
+		return nil, fmt.Errorf("%s is not a backend: its %s has no backend:, which a plugin of a backend has", uses, PluginFile)
+	}
+	return pkg, nil
+}
+
 // backendPackage finds what the backend uses: a source, a path, a name in
 // uses:, or a package of a catalog that uses: names.
 func (c *checker) backendPackage(uses string) (*Package, error) {

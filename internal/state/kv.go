@@ -34,10 +34,11 @@ func CheckKVName(name string) error {
 // KVEntry is one value in the memory of a stack, with the time it expires
 // when it was written with a ttl.
 type KVEntry struct {
-	Version   int    `json:"version"`
-	Value     any    `json:"value"`
-	Sensitive bool   `json:"sensitive,omitempty"` // Value is encrypted with the data key
-	Expires   string `json:"expires,omitempty"`
+	Version   int        `json:"version"`
+	Value     any        `json:"value"`
+	Sensitive bool       `json:"sensitive,omitempty"` // Value is encrypted with the data key
+	Expires   string     `json:"expires,omitempty"`
+	Tombstone *Tombstone `json:"tombstone,omitempty"` // state migrate moved the value to another backend
 }
 
 // kvAAD binds an encrypted value to its name, so it cannot move to
@@ -93,6 +94,9 @@ func (s *Store) KVGet(name string, now time.Time) (any, bool, string, error) {
 	}
 	e, err := decodeKV(data, name)
 	if err != nil {
+		return nil, false, "", err
+	}
+	if err := s.movedKV(e); err != nil {
 		return nil, false, "", err
 	}
 	if e.expired(now) {
@@ -157,6 +161,9 @@ func (s *Store) KVList(prefix string, now time.Time) (map[string]any, map[string
 		if err != nil {
 			return nil, nil, err
 		}
+		if err := s.movedKV(e); err != nil {
+			return nil, nil, err
+		}
 		if e.expired(now) {
 			continue
 		}
@@ -177,9 +184,10 @@ func (s *Store) KVList(prefix string, now time.Time) (map[string]any, map[string
 // KVInfo is a name of the memory of a stack as state list shows it,
 // without its value.
 type KVInfo struct {
-	Key       string `json:"key"` // _kv/<name>
-	Sensitive bool   `json:"sensitive,omitempty"`
-	Expires   string `json:"expires,omitempty"`
+	Key       string     `json:"key"` // _kv/<name>
+	Sensitive bool       `json:"sensitive,omitempty"`
+	Expires   string     `json:"expires,omitempty"`
+	Tombstone *Tombstone `json:"tombstone,omitempty"`
 }
 
 // KVInfos lists the names of the memory of the stack, also those whose ttl
@@ -212,7 +220,7 @@ func (s *Store) kvInfos(keys []string, scanned map[string][]byte) ([]KVInfo, err
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, KVInfo{Key: "_kv/" + name, Sensitive: e.Sensitive, Expires: e.Expires})
+		out = append(out, KVInfo{Key: "_kv/" + name, Sensitive: e.Sensitive, Expires: e.Expires, Tombstone: e.Tombstone})
 	}
 	slices.SortFunc(out, func(a, b KVInfo) int { return strings.Compare(a.Key, b.Key) })
 	return out, nil
@@ -237,6 +245,11 @@ func (s *Store) KVPut(name string, value any, sensitive bool, ttl time.Duration,
 	}
 	if err := s.EnsureMeta(); err != nil {
 		return err
+	}
+	if value != nil && etag == "" {
+		if err := s.moved(); err != nil {
+			return err
+		}
 	}
 	key := kvKey(s.Stack, name)
 	if err := s.purge(key, now); err != nil {
@@ -290,8 +303,9 @@ func (s *Store) purge(except string, now time.Time) error {
 		if k == except {
 			continue
 		}
+		// A tombstone of state migrate stays: it says where the value went.
 		if data, ok := scanned[k]; ok {
-			if e, err := decodeKV(data, strings.TrimPrefix(k, prefix)); err != nil || !e.expired(now) {
+			if e, err := decodeKV(data, strings.TrimPrefix(k, prefix)); err != nil || e.Tombstone != nil || !e.expired(now) {
 				continue
 			}
 		}
@@ -303,7 +317,7 @@ func (s *Store) purge(except string, now time.Time) error {
 			return err
 		}
 		e, err := decodeKV(data, strings.TrimPrefix(k, prefix))
-		if err != nil {
+		if err != nil || e.Tombstone != nil {
 			continue
 		}
 		if e.expired(now) {
