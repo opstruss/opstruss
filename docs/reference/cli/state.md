@@ -34,5 +34,6 @@ Read and repair the state of a stack without touching its storage.
 | [`opstruss state pull`](./state-pull) | Print one record or key as stored |
 | [`opstruss state push`](./state-push) | Replace one record or key from stdin |
 | [`opstruss state rm`](./state-rm) | Forget a record without destroying anything |
+| [`opstruss state migrate`](./state-migrate) | Move the state of the stack to the backend the project names |
 
 :::

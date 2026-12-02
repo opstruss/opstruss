@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 ### Upgrade notes
 
 - Tasks with `after:` also run after a command that runs without the daemon, as in CI; the command waits for them and exits with 1 when one fails, and `-d` leaves them to the daemon ([#16](https://github.com/opstruss/opstruss/pull/16)).
+- The state that `opstruss state migrate` leaves behind keeps its `_meta` at version 2, which OpsTruss 1.0 refuses: a checkout or a branch that still runs 1.0 stops there rather than using it ([#29](https://github.com/opstruss/opstruss/pull/29)).
 
 ### Added
 
@@ -19,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 - `opstruss unlock <unit>` releases a lock that a dead holder left in a plugin backend, after a question or with `--yes`; the next run takes over one whose holder died on the same machine ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - In a plugin backend, only the daemon that holds the lease of a stack installs its triggers and services ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - A plugin backend may serve `scan`, which gives the keys of a stack with their data in one operation, so a plan reads each stack at once; the probe checks it, and that `list` shows the locks that are held ([#18](https://github.com/opstruss/opstruss/pull/18)).
+- `opstruss state migrate` moves the state of a stack, or of the global scope, to the backend that the project names now, after a summary and a question or with `--yes`; the backend it leaves keeps a tombstone of each record, runs there stop, and a migrate that stopped finishes when it runs again ([#29](https://github.com/opstruss/opstruss/pull/29)).
 
 ### Changed
 

@@ -34,6 +34,7 @@
       "properties": {
         "moved_to": { "type": "string", "minLength": 1 },
         "forgotten": { "type": "boolean" },
+        "migrated": { "type": "string", "minLength": 1, "description": "The location of the backend that opstruss state migrate moved the record to; the rest of the record stays as it was." },
         "run": { "$ref": "#/$defs/run" },
         "time": { "type": "string", "format": "date-time" }
       },

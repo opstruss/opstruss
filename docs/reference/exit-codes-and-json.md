@@ -130,6 +130,7 @@ events are to the millisecond.
 | `doctor` | `stack`; `checks`, each with `check`, `status`, `message`, and when they apply `name`, `path`, and `for`, what needs it |
 | `explain` | `project`, `stack`, `inputs` (each with its `value` and where it is `from`), `order`, and `units`, `tasks`, `outputs`, and the other keys of the project, as its files have them with the stack applied |
 | `state list` | `stack`; `records`, each with `address`, `id`, and `kind`; `kv` |
+| `state migrate` | `scope`; `from` and `to`, the locations of the backends; `done` (`moved`, `recorded` when the state was in `to` already, or `nothing`); `records` and `kv`, how many it moved; and `left`, the records that stay unused in the local backend |
 | `uses`, `uses fetch`, `uses update` | `sources` |
 | `uses prune` | `removed` |
 | `validate` | `valid`, `problems`, and `warnings`, each problem and warning with `file`, `line`, `column`, `path`, and `message`; `line` and `column` start at 1, and `column` counts characters, not bytes; `file` is relative to the project, or `<repository>@<ref>/<path>` for a file of a remote plugin, component, or catalog; only problems make `valid` false |

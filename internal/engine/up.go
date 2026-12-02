@@ -329,6 +329,9 @@ func tombstoned(rec *state.Record, name string) error {
 	if rec == nil || rec.Tombstone == nil {
 		return nil
 	}
+	if to := rec.Tombstone.Migrated; to != "" {
+		return fmt.Errorf("this address moved to %s with opstruss state migrate in run %s, while this run ran", to, rec.Tombstone.Run)
+	}
 	if to := rec.Tombstone.MovedTo; to != "" {
 		return fmt.Errorf("this address moved to %s in run %s; these files are older than that move", to, rec.Tombstone.Run)
 	}

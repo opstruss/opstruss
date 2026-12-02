@@ -1,0 +1,204 @@
+# Migrate: kill -9 at each point of opstruss state migrate, in both
+# directions, leaves a move that the next migrate finishes, with no record
+# lost, doubled, or broken. A run that opened the old backend before the
+# move ends a unit that it holds before that unit moves, whose record then
+# moves with what it did; it stops at the tombstone of a unit that moved
+# first, and takes back the record of a new unit before its program runs.
+
+[!failpoints] skip 'needs a build with -tags failpoints'
+env HOME=$WORK/home
+
+# from the local backend to a plugin backend, killed after the mark
+cd $WORK/one
+exec opstruss up --yes
+exec opstruss remember
+cp ../fake.yaml opstruss.yaml
+env OPSTRUSS_FAILPOINT=migrate-after-mark=kill
+! exec opstruss state migrate --yes
+env OPSTRUSS_FAILPOINT=
+! exec opstruss plan
+stderr 'move it there with opstruss state migrate --stack default$'
+exec opstruss state migrate --yes
+stdout '^stack default: moved 2 records and a kv key to fake:'
+exec opstruss plan
+stdout '^default/api: unchanged$'
+stdout '^default/web: unchanged$'
+
+# back, killed once the first record is in the local backend again
+cp ../local.yaml opstruss.yaml
+env OPSTRUSS_FAILPOINT=migrate-after-put=kill
+! exec opstruss state migrate --yes
+env OPSTRUSS_FAILPOINT=
+exec opstruss state migrate --yes
+stdout '^stack default: moved 2 records and a kv key to the local backend; '
+
+# there again, killed once the first record became a tombstone
+cp ../fake.yaml opstruss.yaml
+env OPSTRUSS_FAILPOINT=migrate-after-tombstone=kill
+! exec opstruss state migrate --yes
+env OPSTRUSS_FAILPOINT=
+exec opstruss state migrate --yes
+stdout '^stack default: moved a record and a kv key to fake:'
+
+# back, killed once _meta is there, before backend.json
+cp ../local.yaml opstruss.yaml
+env OPSTRUSS_FAILPOINT=migrate-after-meta=kill
+! exec opstruss state migrate --yes
+env OPSTRUSS_FAILPOINT=
+exists .opstruss/state/default/backend.json
+exec opstruss state migrate --yes
+stdout '^stack default: the state is in the local backend already; this checkout keeps it there now$'
+! exists .opstruss/state/default/backend.json
+exec opstruss plan
+stdout '^default/api: unchanged$'
+stdout '^default/web: unchanged$'
+exec sh -c 'opstruss state list | wc -l'
+stdout '^ *3$'
+exec opstruss state pull _kv/last
+stdout '"value": "hello"'
+
+# a run that opened the old backend before the move: its zz runs while the
+# move marks the state and takes aa; zz ends, and moves with what the run
+# did; aa then stops at its tombstone, and nn, which needs zz too, takes
+# back its new record before its program runs
+cd $WORK/a
+exec opstruss init --stack default
+exec opstruss up --yes
+cd $WORK/b
+exec opstruss plan
+cp ../b2.yaml opstruss.yaml
+! exec opstruss up --yes &
+waitfile $WORK/b/zz.started
+cd $WORK/a
+cp ../s2.yaml opstruss.yaml
+env OPSTRUSS_FAILPOINT=migrate-after-tombstone=pause
+env OPSTRUSS_FAILPOINT_PAUSE=$WORK/apaused
+exec opstruss state migrate --yes &
+waitfile $WORK/apaused
+exists $WORK/s1/default/aa/state.json
+grep '"migrated": "fake:' $WORK/s1/default/aa/state.json
+exec touch $WORK/b/go
+rm $WORK/apaused
+waitfile $WORK/apaused
+rm $WORK/apaused
+wait
+env OPSTRUSS_FAILPOINT=
+env OPSTRUSS_FAILPOINT_PAUSE=
+stdout '^stack default: moved 2 records and 0 kv keys to fake:.*/s2 '
+stdout '^default/zz: up: done$'
+stderr '^default/aa: this address moved to fake:.*/s2 with opstruss state migrate in run .*, while this run ran$'
+stderr '^default/nn: the state of stack default moved to fake:.*/s2 with opstruss state migrate$'
+exists $WORK/b/zz.v2
+! exists $WORK/b/aa.v2
+! exists $WORK/b/nn.ran
+! exists $WORK/s1/default/nn/state.json
+! exists $WORK/s2/default/nn/state.json
+cp ../s2v.yaml opstruss.yaml
+exec opstruss plan
+stdout '^default/aa: unchanged$'
+stdout '^default/zz: unchanged$'
+exec opstruss state list
+! stdout nn
+
+-- one/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  api:
+    run: echo api ran
+  web:
+    run: echo web ran
+tasks:
+  remember:
+    steps:
+      - kv: {key: last, value: hello}
+-- local.yaml --
+opstruss: "1.1"
+name: shop
+units:
+  api:
+    run: echo api ran
+  web:
+    run: echo web ran
+tasks:
+  remember:
+    steps:
+      - kv: {key: last, value: hello}
+-- fake.yaml --
+opstruss: "1.1"
+name: shop
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../store}
+units:
+  api:
+    run: echo api ran
+  web:
+    run: echo web ran
+tasks:
+  remember:
+    steps:
+      - kv: {key: last, value: hello}
+-- a/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s1}
+units:
+  aa:
+    needs: [zz]
+    run: echo aa v1
+  zz:
+    run: echo zz v1
+-- b/opstruss.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s1}
+units:
+  aa:
+    needs: [zz]
+    run: echo aa v1
+  zz:
+    run: echo zz v1
+-- b2.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s1}
+units:
+  aa:
+    needs: [zz]
+    run: touch aa.v2
+  zz:
+    run: touch zz.started; while [ ! -f go ]; do sleep 0.05; done; touch zz.v2
+  nn:
+    needs: [zz]
+    run: touch nn.ran
+-- s2.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s2}
+units:
+  aa:
+    needs: [zz]
+    run: echo aa v1
+  zz:
+    run: echo zz v1
+-- s2v.yaml --
+opstruss: "1.1"
+name: shared
+backend:
+  uses: ../testplugins/fakebackend
+  with: {dir: ../s2}
+units:
+  aa:
+    needs: [zz]
+    run: echo aa v1
+  zz:
+    run: touch zz.started; while [ ! -f go ]; do sleep 0.05; done; touch zz.v2

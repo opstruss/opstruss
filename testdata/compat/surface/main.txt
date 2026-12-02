@@ -132,6 +132,7 @@ command opstruss runs cancel
 command opstruss runs rerun
 command opstruss state
 command opstruss state list
+command opstruss state migrate
 command opstruss state pull
 command opstruss state push
 command opstruss state rm
@@ -296,6 +297,10 @@ flag opstruss state --global
 flag opstruss state --global type bool
 flag opstruss state -C
 flag opstruss state list -C
+flag opstruss state migrate --yes
+flag opstruss state migrate --yes short -y
+flag opstruss state migrate --yes type bool
+flag opstruss state migrate -C
 flag opstruss state pull -C
 flag opstruss state push --force
 flag opstruss state push --force type bool
@@ -690,6 +695,16 @@ json state list kind
 json state list kv
 json state list records
 json state list stack
+json state migrate done
+json state migrate from
+json state migrate kv
+json state migrate left
+json state migrate moved
+json state migrate nothing
+json state migrate recorded
+json state migrate records
+json state migrate scope
+json state migrate to
 json stop stack
 json stop stopped
 json uses fetch sources
@@ -937,6 +952,8 @@ schema meta key.sops.to[]
 schema meta key.sops.to[] type object
 schema meta key.sops.to[].<name>
 schema meta key.sops.to[].<name> type string
+schema meta moved_to
+schema meta moved_to type string
 schema meta project
 schema meta project type string
 schema meta version
@@ -4034,6 +4051,8 @@ schema record tombstone
 schema record tombstone type object
 schema record tombstone.forgotten
 schema record tombstone.forgotten type boolean
+schema record tombstone.migrated
+schema record tombstone.migrated type string
 schema record tombstone.moved_to
 schema record tombstone.moved_to type string
 schema record tombstone.run

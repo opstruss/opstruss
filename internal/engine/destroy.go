@@ -455,6 +455,9 @@ func (e *engine) destroyOne(ctx context.Context, l *leftover) string {
 	}
 	defer func() { _ = e.store.Unlock(addr, token) }()
 	rec, etag, err := e.store.Get(addr)
+	if err == nil && rec != nil && rec.Tombstone != nil && rec.Tombstone.Migrated != "" {
+		err = tombstoned(rec, e.short(addr))
+	}
 	if err != nil {
 		return fail(err)
 	}

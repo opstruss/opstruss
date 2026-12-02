@@ -1,7 +1,6 @@
 package state
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -52,9 +51,10 @@ func ReadBackendFile(root, scope string) (*BackendFile, error) {
 		return nil, err
 	}
 	var f BackendFile
-	if err := json.Unmarshal(data, &f); err != nil {
+	if err := decodeJSON(data, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", what, err)
 	}
+	fixMap(f.With)
 	return &f, nil
 }
 
@@ -70,4 +70,14 @@ func WriteBackendFile(root, scope string, f *BackendFile) error {
 		return err
 	}
 	return replace(p, data)
+}
+
+// RemoveBackendFile removes backend.json of scope under root, once the
+// scope keeps its state in the local backend again.
+func RemoveBackendFile(root, scope string) error {
+	err := os.Remove(backendFilePath(root, scope))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
 }
