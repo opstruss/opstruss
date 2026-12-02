@@ -162,7 +162,7 @@ func (e *engine) taskSource(in *model.Project, name string, out map[string]any) 
 		for _, s := range steps {
 			d := cmp.Or(s.Dir, dir)
 			runs = append(runs, program{s.Run, d})
-			if in.Tasks[s.Task] != nil {
+			if in.TaskOf(s) != nil {
 				called = append(called, s.Task)
 			}
 			walk(s.Block, d)

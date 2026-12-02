@@ -1,0 +1,34 @@
+# A task: step with units: runs the task of those units, also when a task
+# of the project has the same name and hides it at the command line.
+
+env HOME=$WORK/home
+
+exec opstruss validate
+stderr 'task phase of the project hides the task phase of its units'
+exec opstruss phase
+stdout 'project phase'
+stdout 'flow phase'
+exec opstruss collect
+stdout 'from flow - flow-left'
+
+-- flow/opstruss.yaml --
+name: flow
+tasks:
+  phase:
+    run: echo flow phase
+  left:
+    set: {left: flow-left}
+-- opstruss.yaml --
+name: app
+units:
+  flow: {uses: ./flow}
+tasks:
+  phase:
+    steps:
+      - run: echo project phase
+      - {task: phase, units: [flow]}
+  collect:
+    steps:
+      - {id: l, task: left, units: [flow]}
+      - env: {L: "${{ steps.l.units['flow'].outputs.left }}"}
+        run: echo "from flow - $L"

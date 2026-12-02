@@ -209,7 +209,10 @@ the component, and the `stop` of a task in a plugin is the default, so
 The lock of the run is the inherited file descriptor 3, which a shell and
 Go pass on to children; a run that starts after OpsTruss died waits while
 a program of the old run still holds it, or still carries
-`OPSTRUSS_RUN=<id>` in its environment.
+`OPSTRUSS_RUN=<id>` in its environment. That wait is for the lock of a
+unit. The `concurrency` of a task is held by OpsTruss alone, so after
+OpsTruss died a new run of the task can start while a program of the old
+one goes on.
 
 ## As root
 

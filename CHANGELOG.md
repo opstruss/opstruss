@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 - Tasks with `after:` also run after a command that runs without the daemon, as in CI; the command waits for them and exits with 1 when one fails, and `-d` leaves them to the daemon ([#16](https://github.com/opstruss/opstruss/pull/16)).
 - The state that `opstruss state migrate` leaves behind keeps its `_meta` at version 2, which OpsTruss 1.0 refuses: a checkout or a branch that still runs 1.0 stops there rather than using it ([#29](https://github.com/opstruss/opstruss/pull/29)).
+- A webhook answers 200 rather than 202 to `respond: accepted` and to a request that `if:` leaves out, since a sender such as Linear takes any other answer as a failed delivery; a client that checks for 202 checks for 200.
+- A step that a cancel stops ends `cancelled`, also a `run` step or a call of a built-in or plugin task, as a `task:` step did, rather than `failure`; an `if:` that took a cancel for a failure reads `cancelled`, while a step that its timeout stops still fails.
 
 ### Added
 
@@ -31,8 +33,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 - A run that waits for a lock of the local backend, just taken by another, names that run rather than an empty holder ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - A `kv` write that cannot remove the names whose `ttl` passed now fails before it changes the key, so a `retry` with `expect` tries the same write again, rather than failing after the key was written ([#19](https://github.com/opstruss/opstruss/pull/19)).
-- A webhook with `respond: accepted` now answers 202 with the run also when the run ended before the answer, rather than at times 200 or 500 with its outcome, which made a sender that retries after a 500 run the task again ([#23](https://github.com/opstruss/opstruss/pull/23)).
+- A webhook with `respond: accepted` now answers with the run also when the run ended before the answer, rather than at times with its outcome, or 500, which made a sender that retries after a 500 run the task again ([#23](https://github.com/opstruss/opstruss/pull/23)).
 - The daemon starts also when the project is on a filesystem that cannot hold a Unix socket or change its mode, such as virtiofs, with its socket under `$TMPDIR`, rather than failing `up -d` with `chmod …: invalid argument` ([#25](https://github.com/opstruss/opstruss/pull/25)).
+- `validate` takes `steps.<id>.outputs.<name>` of a step that calls a task of one call, such as `body` of a task that is one `http:`, and checks the name against the outputs of that call, rather than refusing every name.
+- `validate` refuses `steps.<id>.outputs.<name>` of a step that runs a task of units, which gives its outputs per unit, and names `steps.<id>.units['<address>'].outputs.<name>`, as the error of the run now does.
+- A `task:` step with `units:` runs the task of those units also when a task of the project has the same name, rather than that task, which `validate` refused as a cycle when the step was in it.
+- An input of a task that is no command, a task of a plugin or one with `internal: true`, may take the name of a flag of OpsTruss, such as `event`.
+- The help of a task whose input takes `args: true` shows `-- [<input>...]`, and words given without `--` get an error that shows the command with them after `--`.
 
 ## [1.0.0] - 2026-11-18
 

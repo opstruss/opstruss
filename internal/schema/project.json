@@ -937,7 +937,7 @@
         },
         "with": { "description": "Inputs of the task of task:.", "type": "object" },
         "units": {
-          "description": "The units that task: up, destroy, status, or logs acts on.",
+          "description": "The units whose task task: runs, such as up, destroy, status, or logs, also when a task of the project has the same name.",
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
         },
@@ -1146,7 +1146,7 @@
           ]
         },
         "respond": {
-          "description": "accepted to answer 202 with the id of the run at once, or wait to answer with the outputs of the task; accepted by default.",
+          "description": "accepted to answer 200 with the id of the run at once, or wait to answer with the outputs of the task; accepted by default.",
           "enum": ["accepted", "wait"],
           "default": "accepted"
         },

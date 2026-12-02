@@ -332,7 +332,7 @@ Exactly one of run, task, block, or one call of a task.
 | `rescue` | list of [Step](#step) | Steps that run when a step of block fails, which then counts as handled. |
 | `always` | list of [Step](#step) | Steps that run after block and rescue, whether they failed or not. |
 | `with` | object | Inputs of the task of task:. |
-| `units` | list of string | The units that task: up, destroy, status, or logs acts on. |
+| `units` | list of string | The units whose task task: runs, such as up, destroy, status, or logs, also when a task of the project has the same name. |
 | `yes` | boolean | Approve the changes of task: up or destroy, as --yes does. |
 | `force` | boolean | As --force for task: up or destroy. |
 | `env` | map of string or [Env](#env) | Variables set for the program. |
@@ -386,7 +386,7 @@ An HTTP request to the daemon that runs the task, checked by its signature.
 | `method` | one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | The HTTP method; POST by default. |
 | `secret` (required) | string | The secret that signs the requests, as ${{ secrets.&lt;name&gt; }}. |
 | `signature` (required) | one of `github`, `gitlab`, `slack`, `stripe`, `standard`, `bearer` or [Webhook › signature](#webhook-signature) | How a request is checked: the scheme of github, gitlab, slack, stripe, standard webhooks, or bearer, or a header of your own. |
-| `respond` | one of `accepted`, `wait` | accepted to answer 202 with the id of the run at once, or wait to answer with the outputs of the task; accepted by default. |
+| `respond` | one of `accepted`, `wait` | accepted to answer 200 with the id of the run at once, or wait to answer with the outputs of the task; accepted by default. |
 | `if` | string or boolean | A condition on the event that skips the run when false. |
 | `with` | object | Inputs of the task for runs of this trigger. |
 

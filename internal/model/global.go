@@ -360,7 +360,7 @@ func (c *checker) globalSteps(path []string, name string, steps []*Step) {
 	for i, s := range steps {
 		sp := at(path, strconv.Itoa(i))
 		if s.Task != "" {
-			if dep := c.p.Tasks[s.Task]; dep != nil && !dep.Global {
+			if dep := c.p.TaskOf(s); dep != nil && !dep.Global {
 				c.add(at(sp, "task"), "global task %s calls task %s, which is per stack; a global task calls only global tasks", name, s.Task)
 			}
 			if slices.Contains([]string{"plan", "up", "destroy"}, s.Task) {

@@ -229,6 +229,10 @@ func (a *app) taskCommand(name string, tasks []*model.Task, ofUnits bool) *cobra
 			cmd.Flags().Var(&textFlag{texts[in], typ}, flag, help)
 		}
 	}
+	if argsInput != "" {
+		// Without the dash, the words would name units.
+		cmd.Use = use + " [flags] -- [" + model.FlagName(argsInput) + "...]"
+	}
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "approve the changes of this run, as in CI")
 	var event string
 	if !ofUnits {
@@ -290,6 +294,10 @@ func (a *app) taskCommand(name string, tasks []*model.Task, ofUnits bool) *cobra
 			}
 		}
 		if len(units) > 0 && !ofUnits {
+			if argsInput != "" {
+				return fmt.Errorf("task %s of the project takes no units; its input %s takes what follows --: opstruss %s -- %s",
+					name, argsInput, name, strings.Join(units, " "))
+			}
 			return fmt.Errorf("task %s of the project takes no units", name)
 		}
 		req, err := a.requestFor(name, units)

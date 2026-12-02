@@ -554,7 +554,7 @@ func (c *checker) references() {
 		}
 		calls[name] = slices.DeleteFunc(slices.Clone(t.Needs), func(n string) bool { return p.Tasks[n] == nil })
 		walkSteps(t.Steps, func(s *Step) {
-			if p.Tasks[s.Task] != nil {
+			if p.TaskOf(s) != nil {
 				calls[name] = append(calls[name], s.Task)
 			}
 		})
@@ -664,8 +664,13 @@ func (c *checker) stepRefs(path []string, steps []*Step, pl place) {
 		}
 		c.stepRefs(at(sp, "rescue"), s.Rescue, sl)
 		c.stepRefs(at(sp, "always"), s.Always, sl)
-		if c.plugin == nil && s.Task != "" && c.p.Tasks[s.Task] == nil && !slices.Contains(StandardTasks, s.Task) && !c.unitTask(s.Task) {
-			c.add(at(sp, "task"), "there is no task %s", s.Task)
+		if c.plugin == nil && s.Task != "" && !slices.Contains(StandardTasks, s.Task) && !c.unitTask(s.Task) {
+			switch {
+			case c.p.Tasks[s.Task] == nil:
+				c.add(at(sp, "task"), "there is no task %s", s.Task)
+			case len(s.Units) > 0:
+				c.add(at(sp, "units"), "task %s of the project takes no units; units: calls the task %s of units, which no unit has", s.Task, s.Task)
+			}
 		}
 		if s.ID != "" {
 			pl.steps[s.ID] = s
@@ -705,6 +710,9 @@ func (c *checker) stepField(s *Step, rest []string) string {
 		return ""
 	}
 	name := rest[1]
+	if c.unitStep(s) {
+		return fmt.Sprintf("step %s calls the task %s of units, which gives its outputs per unit: steps.%s.units['<address>'].outputs.%s", s.ID, s.Task, s.ID, name)
+	}
 	msg := fmt.Sprintf("step %s has no output %s", s.ID, name)
 	if len(outs) == 0 {
 		msg += "; it gives none"
@@ -727,11 +735,18 @@ func (c *checker) perKey(s *Step) bool {
 		return true
 	}
 	if s.Task != "" && c.p != nil {
-		if t := c.p.Tasks[s.Task]; t != nil {
+		if t := c.p.TaskOf(s); t != nil {
 			return t.ForEach != nil
 		}
 	}
 	return false
+}
+
+// unitStep says whether s calls the task of units, whose results are per
+// unit in steps.<id>.units.
+func (c *checker) unitStep(s *Step) bool {
+	return s.Task != "" && c.p != nil && c.plugin == nil && c.p.TaskOf(s) == nil &&
+		(slices.Contains(StandardTasks, s.Task) || c.unitTask(s.Task))
 }
 
 // stepOutputs are the names of the outputs that s gives, and false when
@@ -740,33 +755,51 @@ func (c *checker) stepOutputs(s *Step) ([]string, bool) {
 	switch {
 	case s.Run != nil:
 		return append([]string{"exit_code", "stderr", "stdout"}, slices.Sorted(maps.Keys(s.Outputs))...), true
-	case s.Task != "" && slices.Contains(StandardTasks, s.Task):
-		// What a pass gives is per unit, in units.
-		return nil, true
 	case s.Task != "":
-		if c.p == nil || c.plugin != nil || c.p.Tasks[s.Task] == nil {
+		if c.p == nil || c.plugin != nil {
 			return nil, false
 		}
-		return slices.Sorted(maps.Keys(c.p.Tasks[s.Task].Outputs)), true
+		if t := c.p.TaskOf(s); t != nil {
+			return c.taskOutputs(t, map[*Task]bool{})
+		}
+		// What the task of units gives is per unit, in units.
+		return nil, c.unitStep(s)
 	}
 	for name, args := range s.Calls {
-		switch {
-		case name == "set":
-			// set gives its inputs as its outputs.
-			return slices.Sorted(maps.Keys(args)), true
-		case slices.Contains(BuiltinTasks, name):
-			return slices.Sorted(maps.Keys(Builtin(name).Outputs)), true
-		case c.p != nil && c.plugin == nil:
-			t, err := c.p.Resolve(name)
-			if err != nil || t.Kind != TargetTask {
-				return nil, false
-			}
-			pt := t.Package.Plugin.Tasks[t.Task]
-			if pt == nil || pt.ForEach != nil {
-				return nil, false
-			}
-			return slices.Sorted(maps.Keys(pt.Outputs)), true
-		}
+		return c.callOutputs(name, args, map[*Task]bool{})
+	}
+	return nil, false
+}
+
+// taskOutputs are the names of the outputs of t: those of its one call,
+// which it passes on, or those it declares.
+func (c *checker) taskOutputs(t *Task, seen map[*Task]bool) ([]string, bool) {
+	if t == nil || t.ForEach != nil || seen[t] {
+		return nil, false
+	}
+	seen[t] = true
+	for name, args := range t.Calls {
+		return c.callOutputs(name, args, seen)
+	}
+	return slices.Sorted(maps.Keys(t.Outputs)), true
+}
+
+// callOutputs are the names of the outputs of a call of the task name.
+func (c *checker) callOutputs(name string, args map[string]any, seen map[*Task]bool) ([]string, bool) {
+	if c.plugin == nil && c.p == nil {
+		return nil, false
+	}
+	t, err := c.call(name)
+	switch {
+	case err != nil:
+		return nil, false
+	case t.Kind == TargetBuiltin && t.Task == "set":
+		// set gives its inputs as its outputs.
+		return slices.Sorted(maps.Keys(args)), true
+	case t.Kind == TargetBuiltin && Builtin(t.Task) != nil:
+		return slices.Sorted(maps.Keys(Builtin(t.Task).Outputs)), true
+	case t.Kind == TargetTask:
+		return c.taskOutputs(t.Package.Plugin.Tasks[t.Task], seen)
 	}
 	return nil, false
 }
@@ -799,7 +832,7 @@ func (c *checker) unitTaskCycle(name string, seen map[string]bool) string {
 		case found != "":
 		case slices.Contains([]string{"plan", "up", "destroy"}, s.Task):
 			found = "task " + name + " runs task: " + s.Task
-		case s.Task != "":
+		case c.p.TaskOf(s) != nil:
 			found = c.unitTaskCycle(s.Task, seen)
 		}
 	})

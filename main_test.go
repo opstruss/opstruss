@@ -280,7 +280,7 @@ func params(dir string) testscript.Params {
 		// burst sends n requests with a bearer token to a webhook of the
 		// daemon of stack default within a second, three times with a pause
 		// between for the runs to finish, and fails when one gets another
-		// answer than 202 or 503, or on Linux when the median of the three
+		// answer than 200 or 503, or on Linux when the median of the three
 		// 99th percentiles takes longer than max, as within takes the median
 		// of plans: burst <path> <n> <secret> <max> <pause>.
 		"burst": func(ts *testscript.TestScript, _ bool, args []string) {
@@ -334,8 +334,8 @@ func params(dir string) testscript.Params {
 				slices.Sort(took)
 				p99 := took[len(took)*99/100]
 				p99s = append(p99s, p99)
-				_, _ = fmt.Fprintf(ts.Stdout(), "202 %d 503 %d other %d p99 %s slowest %v\n", codes[202], codes[503], n-codes[202]-codes[503], p99, took[len(took)-3:])
-				if codes[202]+codes[503] != n {
+				_, _ = fmt.Fprintf(ts.Stdout(), "200 %d 503 %d other %d p99 %s slowest %v\n", codes[200], codes[503], n-codes[200]-codes[503], p99, took[len(took)-3:])
+				if codes[200]+codes[503] != n {
 					ts.Fatalf("answers %v", codes)
 				}
 			}

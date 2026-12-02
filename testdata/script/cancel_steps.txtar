@@ -1,0 +1,84 @@
+# A step that a cancel stops ends cancelled, whatever kind of step it is,
+# and so does the block around it; a step whose timeout runs out fails.
+
+env HOME=$WORK/home
+
+exec sh cancel.sh by-run
+grep '^cancelled cancelled$' out-by-run
+exec sh cancel.sh by-wait
+grep '^cancelled cancelled$' out-by-wait
+exec sh cancel.sh by-plugin
+grep '^cancelled cancelled$' out-by-plugin
+exec sh cancel.sh by-each
+grep '^cancelled cancelled$' out-by-each
+exec sh -c 'cat .opstruss/runs/default/$(cat id-by-each)/events.jsonl'
+stdout '"step":"inner\[a\]"'
+! stdout '"step":"inner\[b\]"'
+
+! exec opstruss by-timeout
+grep '^failure failure$' out-by-timeout
+
+-- cancel.sh --
+#!/bin/sh
+# cancel.sh <task>: run task, cancel it once its step started, and wait.
+opstruss "$1" > "$1.out" 2>&1 &
+pid=$!
+until [ -f "started-$1" ]; do sleep 0.1; done
+opstruss runs cancel "$(cat "id-$1")"
+wait $pid
+test $? = 1
+-- plugins/p/opstruss.plugin.yaml --
+name: p
+tasks:
+  sleep:
+    run: [sleep, "30"]
+-- opstruss.yaml --
+name: app
+uses:
+  p: ./plugins/p
+tasks:
+  by-run:
+    steps:
+      - id: stage
+        block:
+          - id: inner
+            run: echo "$OPSTRUSS_RUN" > id-by-run; touch started-by-run; sleep 30
+        always:
+          - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
+            run: echo "$O" > out-by-run
+  by-wait:
+    steps:
+      - id: stage
+        block:
+          - run: echo "$OPSTRUSS_RUN" > id-by-wait; touch started-by-wait
+          - {id: inner, wait: {duration: 30s}}
+        always:
+          - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
+            run: echo "$O" > out-by-wait
+  by-plugin:
+    steps:
+      - id: stage
+        block:
+          - run: echo "$OPSTRUSS_RUN" > id-by-plugin; touch started-by-plugin
+          - {id: inner, p.sleep: {}}
+        always:
+          - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
+            run: echo "$O" > out-by-plugin
+  by-each:
+    steps:
+      - id: stage
+        block:
+          - id: inner
+            for_each: [a, b]
+            run: echo "$OPSTRUSS_RUN" > id-by-each; touch started-by-each; sleep 30
+        always:
+          - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner['a'].outcome }}"}
+            run: echo "$O" > out-by-each
+  by-timeout:
+    steps:
+      - id: stage
+        block:
+          - {id: inner, run: sleep 30, timeout: 200ms}
+        always:
+          - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
+            run: echo "$O" > out-by-timeout

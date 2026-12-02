@@ -26,7 +26,7 @@ grep '^up \S+ traefik=traefik:v3.1$' compose.log
 
 # a pull request opens: its preview comes up, and GitHub gets the URL
 webhook POST /hooks/github '{"action":"opened","pull_request":{"number":790,"head":{"sha":"a790"}},"repository":{"full_name":"acme/web"}}' -github hook-test-secret -header 'X-GitHub-Event: pull_request'
-stdout '^202 '
+stdout '^200 '
 waitgrep '^POST /repos/acme/web/issues/790/comments auth=Bearer gh-test-token \{"body":"Preview: https://pr-790.preview.example.com"\}$' api/requests
 grep '^up web-pr-790 web=ghcr.io/acme/web:\$\{IMAGE_TAG\} HOST=pr-790.preview.example.com IMAGE_TAG=a790 PREVIEW=pr-790$' compose.log
 
@@ -62,7 +62,7 @@ stdout '^  default/site\[pr-813\] +plugin +up$'
 webhook POST /hooks/github '{"action":"opened","pull_request":{"number":900,"head":{"sha":"f900"}},"repository":{"full_name":"acme/web"}}' -github wrong-secret -header 'X-GitHub-Event: pull_request'
 stdout '^401 '
 webhook POST /hooks/github '{"zen":"Keep it logically awesome.","hook_id":1}' -github hook-test-secret -header 'X-GitHub-Event: ping'
-stdout '^202 '
+stdout '^200 '
 waitgrep '"task":"pr-event","message":"skipped: if is false"' '.opstruss/runs/default/*/events.jsonl'
 ! grep 'pr-900' compose.log
 ! grep 'pr-900|/900/' api/requests
