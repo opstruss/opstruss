@@ -31,3 +31,7 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20240826202546-f6391c0de4c7 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 )
+
+// The v1 series is withdrawn: OpsTruss continues at v0.1.0, where
+// commands, files, and contracts may still change before 1.0.0.
+retract [v1.0.0-rc.1, v1.1.0-rc.1]
