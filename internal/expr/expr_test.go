@@ -302,8 +302,11 @@ func TestMissingKey(t *testing.T) {
 	s := &Scope{Vars: map[string]any{"units": map[string]any{
 		"a": map[string]any{"outputs": map[string]any{}},
 		"b": map[string]any{"outputs": map[string]any{"w": int64(1)}},
+	}, "steps": map[string]any{
+		"l": map[string]any{"outputs": map[string]any{}, "units": map[string]any{"flow": map[string]any{}, "app": map[string]any{}}},
 	}}}
 	for src, want := range map[string]string{
+		"steps.l.outputs.left":                          "no such key: left; steps.l.outputs is empty, and the task of units gives its outputs per unit: steps.l.units['app'].outputs.left",
 		"false ? units.a.outputs.v : units.b.outputs.v": "no such key: v; units.b.outputs has w",
 		"true ? units.a.outputs.v : units.b.outputs.v":  "no such key: v; units.a.outputs is empty",
 	} {

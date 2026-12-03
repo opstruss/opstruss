@@ -1,6 +1,6 @@
 # Load: 200 requests in one second, three times, to a webhook whose task
 # queues its runs, and to one whose runs go in parallel: each request gets
-# 202, or 503 once 100 runs wait; on Linux the median of the 99th
+# 200, or 503 once 100 runs wait; on Linux the median of the 99th
 # percentiles of the answers takes at most 50 ms, and the daemon goes on.
 # macOS holds back a new connection while the daemon forks a program, so
 # there the time is only reported.
@@ -10,9 +10,9 @@ env HOOK=burst-token
 exec opstruss up -d --yes
 waitgrep 'webhooks listen on' .opstruss/logs/default/_daemon.jsonl
 burst /queued 200 burst-token 50ms 8s
-stdout '^202 [0-9]+ 503 [1-9][0-9]* other 0'
+stdout '^200 [0-9]+ 503 [1-9][0-9]* other 0'
 burst /parallel 200 burst-token 50ms 2s
-stdout '^202 [0-9]+ 503 [0-9]+ other 0'
+stdout '^200 [0-9]+ 503 [0-9]+ other 0'
 exec opstruss stop
 
 -- opstruss.yaml --

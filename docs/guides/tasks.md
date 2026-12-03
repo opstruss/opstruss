@@ -44,16 +44,20 @@ it the input through its `env:`, such as `VERSION: ${{ inputs.version }}`.
 
 ## Steps
 
-- `run` runs a program, `task` a task of the project or the standard
-  tasks `up`, `destroy`, `status`, and `logs` with `units:`, and a key
-  such as `http:` or `kv:` a [built-in task](../reference/builtin-tasks).
+- `run` runs a program, `task` a task of the project or a task of
+  units, such as `up`, `destroy`, `status`, and `logs`, and a key such as
+  `http:` or `kv:` a [built-in task](../reference/builtin-tasks). With
+  `units:`, `task` runs the task of those units, also one that a task of
+  the project of the same name hides at the command line.
 - `id` names a step, whose outputs a later step reads as
-  `steps.<id>.outputs.<name>`.
+  `steps.<id>.outputs.<name>`. A task of one call, such as `http:`, gives
+  the outputs of that call, and a task of units gives its outputs per
+  unit, as `steps.<id>.units['<address>'].outputs.<name>`.
 - `if` skips a step, `retry` runs it again, `timeout` stops it, and
-  `continue_on_error` goes on after it fails. A step that a timeout or a
-  cancel stops fails, also when its program exits 0 once stopped; once
-  the time of the task runs out or the run is cancelled, no other step
-  starts, except those of `always:`.
+  `continue_on_error` goes on after it fails. A step that a timeout stops
+  fails, and one that a cancel stops ends `cancelled`, also when its
+  program exits 0 once stopped; once the time of the task runs out or the
+  run is cancelled, no other step starts, except those of `always:`.
 - `needs` runs other tasks first, once per run.
 - `shell`, `dir`, `env`, `pass`, and `tty` of a task or a `block` are the
   defaults of the steps in it; a step writes its own to change one.

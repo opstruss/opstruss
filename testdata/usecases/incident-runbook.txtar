@@ -28,7 +28,7 @@ exec opstruss up -d
 # WorkerDown fires: six checks run, their output goes to a thread, and
 # on-call is offered a restart of the worker
 webhook POST /hooks/alertmanager '{"status":"firing","alerts":[{"status":"firing","labels":{"alertname":"WorkerDown","instance":"app-01"},"annotations":{"summary":"worker berhenti memproses job"},"fingerprint":"3f1c9a0e2b7d4c11"}]}' -bearer am-test-token
-stdout '^202 '
+stdout '^200 '
 waitgrep '^ask ' chat.log
 grep '^post \{"channel":"C0123ONCALL","code":"\$ containers\\n.*worker\\texited.*\$ deploy\\n[0-9a-f]+ ops .*: deploy: worker 1.8.2.*\$ disk\\n.*93%.*\$ load\\n.*\$ logs\\n.*out of memory.*\$ memory\\n.*","text":"WorkerDown di app-01: worker berhenti memproses job","thread_ts":"","token":"set"\}$' chat.log
 grep '^ask \{"allowed":\["U01ALICE","U02BUDI"\],"channel":"C0123ONCALL","options":\["Jalankan","Biarkan"\],"text":"Jalankan restart-worker\?","thread_ts":"1729278840.000001","token":"set"\}$' chat.log
@@ -42,7 +42,7 @@ grep '^docker compose restart worker$' calls
 
 # the same group again, as Alertmanager repeats it: nothing new to do
 webhook POST /hooks/alertmanager '{"status":"firing","alerts":[{"status":"firing","labels":{"alertname":"WorkerDown","instance":"app-01"},"annotations":{"summary":"worker berhenti memproses job"},"fingerprint":"3f1c9a0e2b7d4c11"}]}' -bearer am-test-token
-stdout '^202 '
+stdout '^200 '
 waitgrep '(?s)"step":"Diagnose","message":"skipped".*"type":"run"' '.opstruss/runs/default/*/events.jsonl'
 grep -count=1 '^post ' chat.log
 grep -count=1 '^df ' calls

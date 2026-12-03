@@ -905,7 +905,7 @@ func (tc *taskCtx) run(ctx context.Context, steps []*model.Step, d defaults, at 
 }
 
 // step runs one step: if, then for_each in order, each iteration stopping
-// the rest when it fails unless continue_on_error.
+// the rest when it fails unless continue_on_error, or when it was cancelled.
 func (tc *taskCtx) step(ctx context.Context, s *model.Step, label string, d defaults) *taskResult {
 	scope := tc.scopeNow()
 	if s.If != nil {
@@ -931,7 +931,7 @@ func (tc *taskCtx) step(ctx context.Context, s *model.Step, label string, d defa
 	for _, k := range slices.Sorted(maps.Keys(items)) {
 		r := tc.stepGroup(ctx, s, label+"["+k+"]", d, scope.WithMarks("each", map[string]any{"key": k, "value": items[k]}, itemMarks(eachMarks, k)))
 		results[k] = r
-		if r.outcome == failure && !s.ContinueOnError {
+		if r.outcome == cancelled || r.outcome == failure && !s.ContinueOnError {
 			break
 		}
 	}
@@ -1013,6 +1013,11 @@ func (tc *taskCtx) stepOnce(ctx context.Context, s *model.Step, label string, d 
 		})
 	case len(s.Block) > 0:
 		res = tc.block(ctx, s, label, d.with(s.Shell, s.Dir, s.Env, s.Pass, s.TTY, s.Sudo))
+	}
+	if res.outcome == failure && errors.Is(ctx.Err(), context.Canceled) {
+		// What a cancel stopped did not fail, whatever kind of step it is;
+		// a timeout still fails.
+		res.outcome = cancelled
 	}
 	return res
 }
@@ -1112,7 +1117,7 @@ func (tc *taskCtx) callStep(ctx context.Context, s *model.Step, label string, sc
 	given, _ := with.(map[string]any)
 	givenMarks, _ := withMarks.(map[string]any)
 	c := call{yes: yes, source: source, marks: givenMarks, step: true}
-	if t := f.in.Tasks[s.Task]; t != nil {
+	if t := f.in.TaskOf(s); t != nil {
 		if f.node != nil {
 			c.frame = f
 		}

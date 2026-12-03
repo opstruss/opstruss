@@ -124,5 +124,6 @@ optional values (`?.`, `orValue`), `cel.bind`, and `base64`.
   or on one run.
 - `validate` checks what follows `steps.<id>`, and the outputs that are
   known before the run, and an error names what to write instead: a name
-  close to the one written, `units['my-db']` for a name with `-`, or an
+  close to the one written, `units['my-db']` for a name with `-`,
+  `steps.<id>.units['<address>']` for an output of a task of units, or an
   input for `$NAME`, since an expression does not read the environment.

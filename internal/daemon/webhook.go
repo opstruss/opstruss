@@ -173,7 +173,7 @@ func (w *webhooks) handle(rw http.ResponseWriter, r *http.Request, b *bound) {
 	}
 	if tr.Respond == "accepted" {
 		if run, d := waitStart(started, finished); run != "" {
-			answer(http.StatusAccepted, map[string]any{"run": run})
+			answer(http.StatusOK, map[string]any{"run": run})
 		} else {
 			w.answerDone(answer, d.res, d.err)
 		}
@@ -216,7 +216,7 @@ func (w *webhooks) answerDone(answer func(int, any), res *engine.Result, err err
 	case err != nil:
 		answer(http.StatusInternalServerError, map[string]any{"error": err.Error()})
 	case res == nil:
-		answer(http.StatusAccepted, map[string]any{})
+		answer(http.StatusOK, map[string]any{})
 	default:
 		code := http.StatusOK
 		if res.ExitCode != 0 {

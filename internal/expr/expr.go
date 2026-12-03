@@ -394,6 +394,15 @@ func missingKey(err error, src, dir string, act map[string]any) error {
 		where := strings.Join(r.Path[:i], ".")
 		keys := slices.Sorted(maps.Keys(m))
 		switch {
+		case len(keys) == 0 && i == 3 && r.Path[0] == "steps" && r.Path[2] == "outputs":
+			// A step that calls the task of units gives outputs per unit.
+			steps, _ := act["steps"].(map[string]any)
+			step, _ := steps[r.Path[1]].(map[string]any)
+			if units, _ := step["units"].(map[string]any); len(units) > 0 {
+				return fmt.Errorf("%w; %s is empty, and the task of units gives its outputs per unit: steps.%s.units['%s'].outputs.%s",
+					err, where, r.Path[1], slices.Sorted(maps.Keys(units))[0], key)
+			}
+			return fmt.Errorf("%w; %s is empty", err, where)
 		case len(keys) == 0:
 			return fmt.Errorf("%w; %s is empty", err, where)
 		case len(keys) > 10:

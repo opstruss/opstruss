@@ -326,6 +326,16 @@ type Step struct {
 	Calls           Calls              `json:"-"`
 }
 
+// TaskOf is the task of p that the task: step s calls, or nil when s calls
+// a task of units. units: always picks units, so a task of the project can
+// call the task of its units that has the same name.
+func (p *Project) TaskOf(s *Step) *Task {
+	if s.Task == "" || len(s.Units) > 0 {
+		return nil
+	}
+	return p.Tasks[s.Task]
+}
+
 // Triggers is on:; every key takes one trigger or a list.
 type Triggers struct {
 	Schedule OneOrMany[*Schedule] `json:"schedule,omitempty"`

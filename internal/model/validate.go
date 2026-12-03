@@ -541,6 +541,7 @@ func (c *checker) units() {
 				c.add(tp, "%s is a standard task or hook; unit tasks add tasks and do not replace them", tn)
 			}
 			c.task(tp, u.Tasks[tn], false)
+			c.flags(tp, u.Tasks[tn].Inputs)
 		}
 	}
 }
@@ -623,6 +624,10 @@ func (c *checker) tasks() {
 			c.warn(path, "task %s of the project hides the task %s of its units at the command line; give one of them another name", name, name)
 		}
 		c.task(path, t, !c.p.component)
+		if !t.Internal {
+			// Only a task that is a command has flags.
+			c.flags(path, t.Inputs)
+		}
 		c.globalTask(path, name, t)
 		if t.On == nil {
 			continue
@@ -833,7 +838,6 @@ func (c *checker) task(path []string, t *Task, project bool) {
 	c.environment(path, t.Env, t.Pass)
 	c.shellList(path, t.Shell)
 	c.stop(path, t.Stop)
-	c.flags(path, t.Inputs)
 	vars := map[string]string{}
 	for _, name := range slices.Sorted(maps.Keys(t.Inputs)) {
 		if c.plugin == nil && c.p.Inputs[name] != nil {
