@@ -34,7 +34,7 @@ jobs:
             ~/Library/Caches/go-build
           key: go-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.sum', 'mise.toml') }}
           restore-keys: go-${{ runner.os }}-${{ github.job }}-
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: make lint
 
   test:
@@ -51,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - *go-cache
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: make test
 
   # macOS runners are scarce, so the daily load workflow runs the criteria
@@ -64,7 +64,7 @@ jobs:
         with:
           persist-credentials: false
       - *go-cache
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: make criteria
 
   docs:
@@ -81,7 +81,7 @@ jobs:
           path: catalog
           persist-credentials: false
       - *go-cache
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: mise trust catalog/mise.toml && mise -C catalog install opentofu jq
       # The reference pages are what docgen writes, new ones included.
       - run: make docs-gen && git add --intent-to-add docs && git diff --exit-code docs
@@ -98,5 +98,5 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - *go-cache
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - run: make snapshot
