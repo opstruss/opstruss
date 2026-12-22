@@ -447,14 +447,13 @@ func (e *engine) start(command, task string, with map[string]any, tr *Trigger) e
 	for _, w := range p.Warnings {
 		e.emit(Event{Type: "diagnostic", Level: "warn", Message: w.String()})
 	}
-	// A run that ended without its record is marked before this one plans,
-	// or at its end once the programs it left end too.
-	e.prune()
-	// The run is in its record now, which is what a webhook answers after;
-	// the rest of the start comes after that answer.
+	// A webhook can answer once the record exists, before scanning past runs.
 	if opts.Started != nil {
 		opts.Started(e.runID)
 	}
+	// A run that ended without its record is marked before this one plans,
+	// or at its end once the programs it left end too.
+	e.prune()
 	if opts.RerunOf != "" {
 		e.say("diagnostic", "", "rerun of run %s", opts.RerunOf)
 	}

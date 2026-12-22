@@ -332,7 +332,8 @@ func params(dir string) testscript.Params {
 					took = append(took, r.took)
 				}
 				slices.Sort(took)
-				p99 := took[len(took)*99/100]
+				// The nearest rank is ceil(0.99*n), the 198th of 200 answers.
+				p99 := took[(99*n-1)/100]
 				p99s = append(p99s, p99)
 				_, _ = fmt.Fprintf(ts.Stdout(), "200 %d 503 %d other %d p99 %s slowest %v\n", codes[200], codes[503], n-codes[200]-codes[503], p99, took[len(took)-3:])
 				if codes[200]+codes[503] != n {
