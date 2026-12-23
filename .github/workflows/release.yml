@@ -59,14 +59,16 @@ jobs:
           previous=$(git -c versionsort.suffix=- tag --list 'v*.*.*' --sort=-v:refname |
             awk -v tag="$GITHUB_REF_NAME" -v rc="$rc" 'seen && (rc || !/-/) { print; exit } $0 == tag { seen = 1 }')
           fill() {
-            sed -e "s/@version@/$version/g" -e "s/@final@/$final/g" -e "s|@docs@|$docs|g"
+            sed -e "s/@version@/$version/g" -e "s|@docs@|$docs|g"
           }
           {
             if [ "$rc" = 1 ]; then
-              fill <<'EOF'
-          OpsTruss @version@ is a release candidate of @final@, published to be tried before the release. The compatibility promise starts with @final@: until then, commands, files, and the data that a release candidate writes may still change. Report what you find at https://github.com/opstruss/opstruss/issues.
-
-          EOF
+              if [ "${final#*.}" = 0.0 ]; then
+                promise="The compatibility promise starts with $final: until then, commands, files, and the data that a release candidate writes may still change."
+              else
+                promise="The compatibility promise still applies to previous releases. New or changed behavior in this candidate and the data it writes may still change before $final."
+              fi
+              printf 'OpsTruss %s is a release candidate of %s, published to be tried before the release. %s Report what you find at https://github.com/opstruss/opstruss/issues.\n\n' "$version" "$final" "$promise"
             fi
             printf '## Release notes\n\n'
             cat "$RUNNER_TEMP/section.md"
