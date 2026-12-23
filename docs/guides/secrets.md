@@ -150,6 +150,10 @@ encryption_keys:
   - kms: arn:aws:kms:eu-west-1:111122223333:key/…
 ```
 
+An age recipient here is an X25519 key, which `age-keygen -pq=false` makes;
+post-quantum keys, the default of `age-keygen` since age 1.4, are not
+supported yet.
+
 ## In CI
 
 In CI, a secret of the workflow becomes a variable, which `env:` reads:

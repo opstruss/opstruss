@@ -41,6 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 - An input of a task that is no command, a task of a plugin or one with `internal: true`, may take the name of a flag of OpsTruss, such as `event` ([#30](https://github.com/opstruss/opstruss/pull/30)).
 - The help of a task whose input takes `args: true` shows `-- [<input>...]`, and words given without `--` get an error that shows the command with them after `--` ([#30](https://github.com/opstruss/opstruss/pull/30)).
 - A webhook with `respond: accepted` can now return the run ID as soon as the run is recorded, without waiting for the daemon to scan past runs ([#38](https://github.com/opstruss/opstruss/pull/38)).
+- The error for a post-quantum key in `encryption_keys`, the kind that `age-keygen` makes since age 1.4, names `age-keygen -pq=false`, rather than the command that made the refused key ([#41](https://github.com/opstruss/opstruss/pull/41)).
 
 ## [1.0.0] - 2026-11-18
 

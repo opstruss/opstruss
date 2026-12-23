@@ -57,7 +57,7 @@ units:
 		{"[" + strings.ToLower(secretKey) + "]", "this is an age secret key"},
 		{"['ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMq']", "ssh recipients are not supported yet"},
 		{"[age1yubikey1qwt50d05nh5vutpdzmlg5wn80xq5negm4uj9ghv0snvdd3yysf5yw3rhl3t]", "recipients of age plugins and post-quantum ones are not supported yet"},
-		{"[age1pq1qqqqqqqqqqqqqqqqqqqqqqqq]", "recipients of age plugins and post-quantum ones are not supported yet"},
+		{"[age1pq1qqqqqqqqqqqqqqqqqqqqqqqq]", "recipients of age plugins and post-quantum ones are not supported yet; use an age X25519 recipient, age1… from age-keygen -pq=false"},
 		{"[" + r1[:len(r1)-1] + "]", "this is not a whole age recipient: its length or checksum is wrong"},
 		{"[example]", "this is not an age recipient"},
 		{"[" + r1 + ", " + r1 + "]", "encryption_keys[1]: this key is in encryption_keys already"},

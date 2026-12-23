@@ -32,6 +32,11 @@ linters:
         linters:
           - forbidigo
         source: Serve\(os\.Stderr,
+      # age deprecates X25519 for its post-quantum keys, which cannot share a
+      # file with the X25519 keys that projects and machines already have.
+      - linters:
+          - staticcheck
+        text: 'SA1019: filippo\.io/age\.(GenerateX25519Identity|ParseX25519Recipient) is deprecated'
 
 formatters:
   enable:
