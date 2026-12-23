@@ -164,6 +164,10 @@ func EnsureMachineKey(lookup func(string) (string, bool), now time.Time) (key Id
 	return Identity{X25519Identity: id, From: file}, true, nil
 }
 
+// useX25519 says how to make a key that OpsTruss takes: age-keygen has the
+// flag -pq since 1.3, and makes post-quantum keys without it since 1.4.
+const useX25519 = "use an age X25519 recipient, age1… from age-keygen -pq=false, or from age-keygen before 1.3"
+
 // CheckRecipient checks an entry of encryption_keys that names an age
 // recipient, without printing it, since a secret key can be pasted where
 // its public key belongs.
@@ -173,7 +177,7 @@ func CheckRecipient(s string) error {
 	case strings.HasPrefix(upper, "AGE-SECRET-KEY-") || strings.HasPrefix(upper, "AGE-PLUGIN-"):
 		return errors.New("this is an age secret key, which never goes into a file of the project; write its public key, age1…, and keep the secret key in the key file of its machine")
 	case strings.HasPrefix(s, "ssh-"):
-		return errors.New("ssh recipients are not supported yet; use an age X25519 recipient, age1… from age-keygen")
+		return errors.New("ssh recipients are not supported yet; " + useX25519)
 	}
 	if _, err := age.ParseX25519Recipient(s); err == nil {
 		return nil
@@ -185,7 +189,7 @@ func CheckRecipient(s string) error {
 	// Bech32 ends the name of the kind at the last 1: age for X25519, and
 	// age1<name> for the recipients of plugins, such as age1yubikey1….
 	if lower[:strings.LastIndex(lower, "1")] != "age" {
-		return errors.New("recipients of age plugins and post-quantum ones are not supported yet; use an age X25519 recipient, age1… from age-keygen")
+		return errors.New("recipients of age plugins and post-quantum ones are not supported yet; " + useX25519)
 	}
 	return errors.New("this is not a whole age recipient: its length or checksum is wrong")
 }

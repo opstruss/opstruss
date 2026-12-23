@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	cel.dev/cel-go v0.33.4
-	filippo.io/age v1.3.2
+	filippo.io/age v1.4.0
 	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/creack/pty v1.1.24
 	github.com/fsnotify/fsnotify v1.10.1
