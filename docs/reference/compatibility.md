@@ -75,6 +75,8 @@ names the version of OpsTruss it is written for, such as
   the later level in the file, and `validate` names it. In 0.x the level
   does not keep the old meaning of what a minor release changed.
 - A file without it has the level `0.1`.
+- A file of `include:` has the level of the `opstruss.yaml` that includes
+  it, and does not write one.
 - It is written in the file itself, as text: OpsTruss reads it before the
   rest, so `validate` refuses one that a merge key (`<<`) or an alias
   gives.

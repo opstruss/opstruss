@@ -87,6 +87,14 @@ func isAlias(source string) bool {
 	return ok
 }
 
+// projectTaskError is a call by name of the task of the project that it
+// names, which only task: of a step calls.
+type projectTaskError string
+
+func (e projectTaskError) Error() string {
+	return fmt.Sprintf("%s is a task of this project; call it with task: %s", string(e), string(e))
+}
+
 // Resolve finds what a call of a task by name runs: the name in uses: when
 // there is one, otherwise a built-in task.
 func (p *Project) Resolve(name string) (*Target, error) { return p.resolve(name, false) }
@@ -133,7 +141,7 @@ func (p *Project) resolve(name string, unit bool) (*Target, error) {
 		return &Target{Name: name, Kind: TargetBuiltin, Task: name}, nil
 	}
 	if !unit && p.Tasks[name] != nil {
-		return nil, fmt.Errorf("%s is a task of this project; call it with task: %s", name, name)
+		return nil, projectTaskError(name)
 	}
 	names := slices.Concat(slices.Collect(maps.Keys(p.Packages)), slices.Collect(maps.Keys(builtins())))
 	if unit {

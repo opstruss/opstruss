@@ -242,7 +242,7 @@ func readProject(dir, stack string, session *sources.Session, check bool) (*Proj
 		p.doc[k] = v
 		p.originsOf(root, []string{k}, v)
 	}
-	files, probs, err := p.include()
+	uses, probs, err := p.include()
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +251,7 @@ func readProject(dir, stack string, session *sources.Session, check bool) (*Proj
 	if !global {
 		stackDoc, _ = mapAt(root.value, "stacks", stack)
 		added, found := p.included([]string{"stacks", stack, "include"})
-		probs = append(append(probs, found...), p.mergeAll(added, usesOf(slices.Concat([]*document{root}, files, added)))...)
+		probs = append(append(probs, found...), p.mergeAll(added, uses)...)
 		p.overlay(root, stack, stackDoc)
 	}
 	if len(probs) > 0 {
@@ -547,17 +547,26 @@ var (
 	listSections = []string{"moved", "removed"}
 )
 
-// include checks the root file and merges the files of its include:, which
-// it returns.
-func (p *Project) include() ([]*document, Problems, error) {
+// include checks the root file and merges the files of its include:. It
+// returns what the files of the project declare in uses:, those of every
+// stack among them, so that a stack without a name says the same of a key
+// as the one that has it.
+func (p *Project) include() (map[string]any, Problems, error) {
 	files, found := p.included([]string{"include"})
-	uses := usesOf(append([]*document{p.root}, files...))
+	all := append([]*document{p.root}, files...)
+	stacks, _ := p.root.value["stacks"].(map[string]any)
+	for stack := range stacks {
+		// What is wrong in them is for the stack that includes them to say.
+		more, _ := p.included([]string{"stacks", stack, "include"})
+		all = append(all, more...)
+	}
+	uses := usesOf(all)
 	// Before a merge, which adds to the values of the root file.
 	probs, err := p.root.check(schema.Project, p.root, uses)
 	if err != nil {
 		return nil, nil, err
 	}
-	return files, slices.Concat(probs, found, p.mergeAll(files, uses)), nil
+	return uses, slices.Concat(probs, found, p.mergeAll(files, uses)), nil
 }
 
 // usesOf is what docs, the files of one project, declare in uses:.

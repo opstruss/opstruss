@@ -145,4 +145,5 @@ Each `opstruss.yaml`, also of a component, starts with `opstruss:`, the
 version it is written for, such as `"0.2"`, so an older OpsTruss says that
 it is too old rather than that a key is unknown. A key that a later
 version adds needs that version there; `validate` names it when the file
-says an older one.
+says an older one. A file of `include:` follows the `opstruss.yaml` that
+includes it, and writes none.

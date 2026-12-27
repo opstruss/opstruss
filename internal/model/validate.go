@@ -906,9 +906,21 @@ func (c *checker) calls(path []string, uses string, with map[string]any) {
 		return
 	}
 	t, err := c.call(uses)
+	var task projectTaskError
 	switch {
 	case err == nil:
 		c.with(at(path, "with"), at(path, "uses"), t, with)
+	case errors.As(err, &task):
+		msg := err.Error()
+		switch place := callPlace(at(path, "uses")); {
+		case place == "task":
+			msg = fmt.Sprintf("%s is a task of this project; call it in a step: steps: [{task: %s}]", uses, uses)
+		case place == "secret":
+			msg = fmt.Sprintf("%s is a task of this project, and a secret comes from a program, in run:, or from a task of a plugin", uses)
+		case path[len(path)-1] == "from":
+			msg = fmt.Sprintf("%s is a task of this project, and a watch reads a program: write from: {uses: command, with: {argv: [...]}}, or a task of a plugin", uses)
+		}
+		c.add(at(path, "uses"), "%s", msg)
 	case !errors.Is(err, errBroken):
 		c.add(at(path, "uses"), "%v", err)
 	}

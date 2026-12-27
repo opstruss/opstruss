@@ -621,7 +621,7 @@ func TestUses(t *testing.T) {
 		{files("tasks:\n  t:\n    uses: a.up\n"), "a.up runs only through a unit: write uses: a in a unit, then opstruss up <unit> or task: up"},
 		{files("tasks:\n  t:\n    uses: a.exec\n"), "a.exec is a hook that only opstruss exec calls"},
 		{files("tasks:\n  t:\n    uses: a\n"), "a is not a task; call a task of it, as a.<task>"},
-		{files("tasks:\n  t:\n    uses: t2\n  t2:\n    run: [x]\n"), "t2 is a task of this project; call it with task: t2"},
+		{files("tasks:\n  t:\n    uses: t2\n  t2:\n    run: [x]\n"), "t2 is a task of this project; call it in a step: steps: [{task: t2}]"},
 		{files("tasks:\n  t:\n    steps:\n      - uses: http\n        with: {url: \"${{ inputs.nope }}\"}\n"), "there is no input nope"},
 		// declarations
 		{files("  b:\n    source: ./plugins/a\n    with: {tag: v1, nope: 1}\n"), "uses.b.with.nope: b has no input nope"},
