@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 - The v1 series is withdrawn, and OpsTruss continues at 0.x, where a minor release may change files, commands, and contracts. Write `opstruss: "0.1"` in each file: `"1.0"` and `"1.1"` read as 0.1, with a warning in the files of the project.
 - Write `github.com/opstruss/catalog@v0.1` in `uses:` for `@v1`, which stays at version 1.0.0 of the catalog.
-- The state that OpsTruss 1.0.0 wrote reads as it is, and the upgrade runs no unit again.
+- The state that OpsTruss 1.0.0 wrote reads as it is, and the new version alone runs no unit again. A unit whose plugin changes its manifest runs once more: one of the catalog after the move to `@v0.1`, and one of your own plugin after `"0.1"` in its `opstruss.plugin.yaml`.
 - OpsTruss 1.0.0 takes `opstruss: "0.1"` for an older level, so it refuses a key added since as an unknown key rather than with the version it needs; pin the new version for everyone who runs the project before you use one.
 - Tasks with `after:` also run after a command that runs without the daemon, as in CI; the command waits for them and exits with 1 when one fails, and `-d` leaves them to the daemon ([#16](https://github.com/opstruss/opstruss/pull/16)).
 - The state that `opstruss state migrate` leaves behind keeps its `_meta` at version 2, which OpsTruss 1.0.0 refuses: a checkout or a branch that still runs 1.0.0 stops there rather than using it ([#29](https://github.com/opstruss/opstruss/pull/29)).

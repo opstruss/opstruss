@@ -92,9 +92,13 @@ To move from 1.0.0, install 0.1.0 or later and change two lines:
 - `github.com/opstruss/catalog@v0.1` in `uses:`. `v1` of the catalog stays
   at its 1.0.0.
 
-The state of 1.0.0 reads as it is. OpsTruss 1.0.0 takes a file with
-`opstruss: "0.1"` too, and fails at a key that came later as an unknown
-key, not as the version it needs.
+The state of 1.0.0 reads as it is, and the new version alone runs no unit
+again. The two changes above do run some: a unit whose plugin changes its
+manifest runs once more, one of the catalog after the move to `@v0.1`, and
+one of your own plugin after `"0.1"` in its `opstruss.plugin.yaml`.
+
+OpsTruss 1.0.0 takes a file with `opstruss: "0.1"` too, and fails at a key
+that came later as an unknown key, not as the version it needs.
 
 ## Platforms and tools
 
