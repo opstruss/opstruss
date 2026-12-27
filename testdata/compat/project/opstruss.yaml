@@ -7,7 +7,7 @@
 # so a check counts what runs again. exprs writes what each function,
 # macro, and variable of expressions gives, which a check compares with
 # what this version gave.
-opstruss: "0.1"
+opstruss: "0.2"
 name: compat
 include: [changing.yaml]
 inputs:
@@ -37,15 +37,19 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: {count: 2, ratio: 0.5}}
-      - kv: {key: token, value: "${{ units.token.outputs.token }}"}
+      - uses: kv
+        with: {key: last, value: {count: 2, ratio: 0.5}}
+      - uses: kv
+        with: {key: token, value: "${{ units.token.outputs.token }}"}
   recall:
     steps:
-      - log: {msg: "count=${{ kv('last').count }} ratio=${{ units.ratio.outputs.ratio / 4.0 }} size=${{ units.build.outputs.size }}"}
+      - uses: log
+        with: {msg: "count=${{ kv('last').count }} ratio=${{ units.ratio.outputs.ratio / 4.0 }} size=${{ units.build.outputs.size }}"}
   exprs:
     steps:
       - id: corpus
-        set:
+        uses: set
+        with:
           to_json: '${{ toJSON({"b": 1, "a": [true, null, 2.5, "x"]}) }}'
           from_json: '${{ fromJSON("{\"a\": [1, 2.5, \"x\", null]}") }}'
           to_yaml: '${{ toYAML({"a": [1, 2], "b": "c"}) }}'
@@ -72,7 +76,8 @@ tasks:
           base64: '${{ [base64.encode(b"hi"), string(base64.decode("aGk="))] }}'
           optional: '${{ [optional.of(1).orValue(0), optional.none().orValue(5), {"a": 1}.?a.orValue(0), {"a": 1}.?b.hasValue(), optional.of(2).optMap(x, x + 1).value(), [1, 2][?5].orValue(9)] }}'
           variables: '${{ [inputs.greeting, stack, opstruss.project, units.build.outputs.size, units.ratio.outputs.ratio, units.ratio.outputs.count] }}'
-      - write:
+      - uses: write
+        with:
           path: exprs.out
           content: ${{ steps.corpus.outputs }}
           format: yaml

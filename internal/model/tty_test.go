@@ -12,7 +12,7 @@ import (
 func TestTTY(t *testing.T) {
 	plugin := "name: a\ntasks:\n  up:\n    run: [x]\n    tty: true\n  destroy:\n    run: [x]\n    tty: true\n  build:\n    run: [x]\n    tty: true\n"
 	files := func(project string, more ...string) map[string]string {
-		m := map[string]string{"opstruss.yaml": "name: app\nuses:\n  a: ./plugins/a\n" + project,
+		m := map[string]string{"opstruss.yaml": "name: app\nopstruss: \"0.2\"\nuses:\n  a: ./plugins/a\n" + project,
 			"plugins/a/opstruss.plugin.yaml": plugin,
 			"components/c/opstruss.yaml":     "units:\n  x:\n    run: [x]\n  y:\n    run: [y]\n    tty: false\n"}
 		for i := 0; i+1 < len(more); i += 2 {
@@ -30,7 +30,7 @@ func TestTTY(t *testing.T) {
 		{files("units:\n  r:\n    run: [x]\n    destroy: [y]\n    tty: true\n"), ""},
 		{files("units:\n  p:\n    uses: a\n    tty: false\n  b:\n    uses: a.build\n    tty: false\n"), ""},
 		{files("units:\n  c:\n    uses: ./components/c\n    tty: true\n"), ""},
-		{files("units:\n  t:\n    uses: build\ntasks:\n  build:\n    tty: true\n    steps:\n      - run: [x]\n        tty: false\n      - block:\n          - run: [x]\n        tty: true\n      - a.build: {}\n        tty: false\n      - command: {argv: [x]}\n        tty: true\n"), ""},
+		{files("units:\n  t:\n    uses: build\ntasks:\n  build:\n    tty: true\n    steps:\n      - run: [x]\n        tty: false\n      - block:\n          - run: [x]\n        tty: true\n      - uses: a.build\n        tty: false\n      - uses: command\n        with: {argv: [x]}\n        tty: true\n"), ""},
 		{files("units:\n  s:\n    service: [x]\n    tty: true\n"), "units.s.tty: tty is for programs that a run shows; a service runs in the daemon"},
 		{files("tasks:\n  t:\n    steps:\n      - task: u\n        tty: true\n  u:\n    run: [x]\n"), "tasks.t.steps[0].tty: a task: step passes data through with:; the task keeps its own tty"},
 		{files("units:\n  w:\n    uses: a\n", hook("watch")...), "tasks.watch.tty: the stdout of the watch hook is its events"},

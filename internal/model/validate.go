@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -23,11 +22,11 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-// The names below, and keywords, are refused where a user would write the
-// same name: in uses:, for a task, or as an input that makes a flag. They
-// stay as OpsTruss 1.0 has them, which TestNames keeps; a name that a later
-// version adds loses to a name of the user, with a warning, so that a
-// project valid in 1.0 stays valid.
+// The names below are refused where a user would write the same name: in
+// uses:, for a task, or as an input that makes a flag. They stay as
+// OpsTruss 1.0 has them, which TestNames keeps; a name that a later version
+// adds loses to a name of the user, with a warning, so that a project valid
+// in 1.0 stays valid.
 
 // BuiltinTasks are the tasks in the binary, also called opstruss.<name>.
 var BuiltinTasks = []string{"command", "http", "read", "write", "set", "assert", "wait", "log", "kv"}
@@ -56,19 +55,6 @@ var ansible = map[string]string{
 var (
 	address = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\[[a-z0-9._-]+\])?(/[a-z][a-z0-9_-]*(\[[a-z0-9._-]+\])?)*$`)
 )
-
-// keywords are the keys of steps, tasks, watch sources, and secret
-// sources, which names in uses: cannot take.
-var keywords = func() map[string]bool {
-	k := map[string]bool{"env": true}
-	for _, t := range []reflect.Type{reflect.TypeFor[Step](), reflect.TypeFor[Task](), reflect.TypeFor[Watch](), reflect.TypeFor[Secret]()} {
-		maps.Copy(k, jsonKeys(t))
-	}
-	// A key added after 1.0 loses to a name in uses:, which 1.0 let a
-	// task call: global is a key as a boolean and a call as an object.
-	delete(k, "global")
-	return k
-}()
 
 // checker collects the problems of a project, or of a plugin file when
 // plugin is set; then paths are in doc, and its tasks read only their
@@ -231,12 +217,8 @@ func (c *checker) uses() {
 		switch {
 		case slices.Contains(BuiltinTasks, name):
 			c.add(path, "%s is a built-in task; give the declaration another name", name)
-		case keywords[name]:
-			c.add(path, "%s is a keyword; give the declaration another name", name)
 		case name == "opstruss":
 			c.add(path, "opstruss is reserved")
-		case name == "image":
-			c.add(path, "image is reserved for a key of a later OpsTruss; give the declaration another name")
 		case strings.HasPrefix(name, "x-"):
 			c.add(path, "names in uses: do not start with x-")
 		}
@@ -709,14 +691,14 @@ func (c *checker) watches(path []string, on *Triggers, dir string) {
 		if len(on.Watch) > 1 {
 			wp = at(wp, strconv.Itoa(i))
 		}
-		n := len(w.Calls)
-		for _, set := range []bool{w.Unit != "", len(w.Paths) > 0} {
+		n := 0
+		for _, set := range []bool{w.Unit != "", len(w.Paths) > 0, w.From != nil} {
 			if set {
 				n++
 			}
 		}
 		if n != 1 {
-			c.add(wp, "a watch has exactly one source: unit, paths, or one call of a task")
+			c.add(wp, "a watch has exactly one source: unit, paths, or from")
 		}
 		if w.Unit != "" && c.p.Units[w.Unit] == nil {
 			c.add(at(wp, "unit"), "there is no unit %s", w.Unit)
@@ -741,10 +723,8 @@ func (c *checker) watches(path []string, on *Triggers, dir string) {
 				c.warn(at(wp, "paths", strconv.Itoa(j)), "%s is a directory, and paths matches files; %s/** watches the files in it", it.Pattern, strings.TrimSuffix(it.Pattern, "/"))
 			}
 		}
-		for name := range w.Calls {
-			if slices.Contains(StandardTasks, name) || slices.Contains(BuiltinTasks, name) && name != "command" {
-				c.add(at(wp, name), "a watch source is a program that writes a line per event: command, or a task of a plugin")
-			}
+		if w.From != nil {
+			c.watchFrom(at(wp, "from"), w.From)
 		}
 	}
 	for i, a := range on.After {
@@ -762,6 +742,15 @@ func (c *checker) watches(path []string, on *Triggers, dir string) {
 		if c.p.Tasks[a.Task] == nil && !slices.Contains(StandardTasks, a.Task) && !c.unitTask(a.Task) {
 			c.add(at(ap, "task"), "there is no task %s", a.Task)
 		}
+	}
+}
+
+// watchFrom checks the program of from: of a watch, a task that writes a
+// line per event.
+func (c *checker) watchFrom(path []string, from *WatchFrom) {
+	c.calls(path, from.Uses, from.With)
+	if t, err := c.call(from.Uses); err == nil && t.Kind == TargetBuiltin && t.Task != "command" {
+		c.add(at(path, "uses"), "a watch source is a program that writes a line per event: command, or a task of a plugin")
 	}
 }
 
@@ -802,10 +791,6 @@ func (c *checker) literalPath(path []string, pattern, owner, fix string) {
 	}
 }
 
-func callNames(calls Calls) string {
-	return strings.Join(slices.Sorted(maps.Keys(calls)), " and ")
-}
-
 func (c *checker) task(path []string, t *Task, project bool) {
 	if c.p != nil && c.p.Source != nil {
 		c.pluginInputs(at(path, "inputs"), t.Inputs)
@@ -813,28 +798,24 @@ func (c *checker) task(path []string, t *Task, project bool) {
 			c.add(at(path, "approval"), "remote components cannot grant approval")
 		}
 	}
-	calls := c.calls(path, t.Calls, jsonKeys(reflect.TypeFor[Task]()))
-	kinds := len(calls)
-	if t.Run != nil {
-		kinds++
+	kinds := 0
+	for _, set := range []bool{t.Run != nil, len(t.Steps) > 0, t.Uses != ""} {
+		if set {
+			kinds++
+		}
 	}
-	if len(t.Steps) > 0 {
-		kinds++
+	if kinds != 1 {
+		c.add(path, "a task has exactly one of run, steps, or uses")
 	}
-	switch {
-	case len(calls) > 1:
-		c.add(path, "a task calls one task; found %s", callNames(calls))
-	case kinds != 1:
-		c.add(path, "a task has exactly one of run, steps, or one call of a task")
-	}
-	if len(calls) == 1 && len(t.Outputs) > 0 {
+	c.calls(path, t.Uses, t.With)
+	if t.Uses != "" && len(t.Outputs) > 0 {
 		c.add(at(path, "outputs"), "a task that calls one task passes its outputs on; write steps to shape them")
 	}
 	if hasExpr(t.Run) {
 		c.add(at(path, "run"), "%s", scriptExpr(t.Run))
 	}
 	if t.Sudo {
-		c.sudoBuiltin(at(path, "sudo"), t.Calls)
+		c.sudoBuiltin(at(path, "sudo"), t.Uses)
 	}
 	c.environment(path, t.Env, t.Pass)
 	c.shellList(path, t.Shell)
@@ -914,36 +895,22 @@ func (c *checker) flags(path []string, inputs map[string]*Input) {
 	}
 }
 
-// calls finds what each call of a task by name runs and checks its
-// inputs. A name that is an Ansible keyword and calls nothing gets what
-// OpsTruss writes instead; one that calls something, as a name in uses:,
-// is a call.
-func (c *checker) calls(path []string, calls Calls, keys map[string]bool) Calls {
-	called := Calls{}
-	for _, name := range slices.Sorted(maps.Keys(calls)) {
-		t, err := c.call(name)
-		if err != nil {
-			// Any key that is not a keyword reads as a call of a task, so a
-			// key written wrong is said as such, and counts as no call.
-			near := expr.Nearest(name, slices.Sorted(maps.Keys(keys)))
-			switch hint, ok := ansibleHint(name); {
-			case ok:
-				c.add(at(path, name), "%s", hint)
-			case errors.Is(err, errBroken):
-			case near != "" && err.Error() == "there is no task "+name:
-				// Nothing that calls take is near; a key is.
-				c.add(at(path, name), "neither a key nor a task; did you mean %s?", near)
-				continue
-			default:
-				c.add(at(path, name), "%v", err)
-			}
-			called[name] = calls[name]
-			continue
+// calls checks the task that uses at path names, and the inputs that with
+// beside it gives; a uses: that names none takes no with:.
+func (c *checker) calls(path []string, uses string, with map[string]any) {
+	if uses == "" {
+		if with != nil {
+			c.add(at(path, "with"), "with gives the inputs of uses:, which is not here")
 		}
-		called[name] = calls[name]
-		c.with(at(path, name), at(path, name), t, calls[name])
+		return
 	}
-	return called
+	t, err := c.call(uses)
+	switch {
+	case err == nil:
+		c.with(at(path, "with"), at(path, "uses"), t, with)
+	case !errors.Is(err, errBroken):
+		c.add(at(path, "uses"), "%v", err)
+	}
 }
 
 // call finds what a call runs; a plugin, which has no uses:, calls only
@@ -970,13 +937,8 @@ func ansibleHint(key string) (string, bool) {
 	return key + " is an Ansible keyword; OpsTruss writes " + instead, true
 }
 
-// secretKeys are the keys of a secret that are not a call of a task.
-var secretKeys = []string{"sops", "field", "env", "run", "pass", "dir", "shell"}
-
-// schemaHint says what the schema means where its words do not: a key of
-// a secret that reads as a call of a task, of a plugin that is not there,
-// is most often a typo of a source; and encryption_keys says what it
-// holds.
+// schemaHint says what the schema means where its words do not, such as
+// what encryption_keys holds.
 func schemaHint(path []string, msg string, doc map[string]any) (string, bool) {
 	n := len(path)
 	var keys []string // the path within encryption_keys
@@ -990,16 +952,6 @@ func schemaHint(path []string, msg string, doc map[string]any) (string, bool) {
 		isKeys = false
 	}
 	switch {
-	case (n == 3 && path[0] == "secrets" || n == 5 && path[0] == "stacks" && path[2] == "secrets") &&
-		!slices.Contains(secretKeys, path[n-1]) && !strings.HasPrefix(path[n-1], "x-"):
-		if _, ok := valueAt(doc, path).(map[string]any); ok {
-			return "", false
-		}
-		hint := path[n-1] + " is not a source of a secret: sops, env, run, or a call of a task of a plugin, which takes a map"
-		if near := expr.Nearest(path[n-1], secretKeys); near != "" {
-			hint += "; did you mean " + near + "?"
-		}
-		return hint, true
 	case n >= 3 && msg == "unknown key" && path[n-3] == "on" && path[n-2] == "schedule" && path[n-1] == "every":
 		return "every is a trigger of its own, beside schedule: on: {every: 2s}", true
 	case n >= 5 && path[n-1] == "from" && path[n-3] == "outputs" && slices.Contains([]string{"steps", "block", "rescue", "always"}, path[n-5]):
@@ -1008,29 +960,9 @@ func schemaHint(path []string, msg string, doc map[string]any) (string, bool) {
 			return "outputs: is for run steps; a step that calls a task has its outputs as steps.<id>.outputs", true
 		}
 		return "", false
-	case n >= 3 && path[n-3] == "tasks" && (path[n-1] == "rescue" || path[n-1] == "always"):
-		// Another key of a task is a call of a task, which takes a map; users
-		// of other tools write these on the task.
+	case callPlace(path) == "task" && (path[n-1] == "rescue" || path[n-1] == "always"):
+		// Users of other tools write these on the task.
 		return "rescue and always go with block, in a step: steps: [{block: [...], rescue: [...], always: [...]}]", true
-	case n >= 3 && strings.HasPrefix(msg, "expected object, got ") && slices.Contains([]string{"tasks", "steps", "block", "rescue", "always"}, path[n-3]):
-		// A key that is not a keyword reads as a call of a task, which takes
-		// a map, so a keyword written wrong with a value that is not one
-		// fails as a call. A keyword, a built-in task, a name with a dot,
-		// and a task of this file are written right.
-		key := path[n-1]
-		keys := jsonKeys(reflect.TypeFor[Step]())
-		if path[n-3] == "tasks" {
-			keys = jsonKeys(reflect.TypeFor[Task]())
-		}
-		tasks, _ := doc["tasks"].(map[string]any)
-		_, task := tasks[key]
-		_, builtin := builtins()[key]
-		_, ansible := ansibleHint(key)
-		near := expr.Nearest(key, slices.Sorted(maps.Keys(keys)))
-		if near == "" || keys[key] || task || builtin || ansible || strings.Contains(key, ".") {
-			return "", false
-		}
-		return msg + "; did you mean " + near + "?", true
 	case !isKeys:
 	case len(keys) == 0 && strings.HasPrefix(msg, "minItems"):
 		return "encryption_keys lists at least one key; without it, the data key is wrapped for the age key of the machine that makes it", true
@@ -1048,9 +980,13 @@ func (c *checker) steps(path []string, steps []*Step, ids map[string]bool) {
 		if c.p != nil && c.p.Source != nil && s.Yes {
 			c.add(at(sp, "yes"), "remote components cannot grant approval")
 		}
-		calls := c.calls(sp, s.Calls, jsonKeys(reflect.TypeFor[Step]()))
+		if s.Uses != "" {
+			c.calls(sp, s.Uses, s.With)
+		} else if s.With != nil && s.Task == "" {
+			c.add(at(sp, "with"), "with is for uses: and task: steps")
+		}
 		kinds := 0
-		for _, set := range []bool{s.Run != nil, s.Task != "", len(s.Block) > 0, len(calls) > 0} {
+		for _, set := range []bool{s.Run != nil, s.Uses != "", s.Task != "", len(s.Block) > 0} {
 			if set {
 				kinds++
 			}
@@ -1058,17 +994,14 @@ func (c *checker) steps(path []string, steps []*Step, ids map[string]bool) {
 		if c.plugin != nil && s.Task != "" {
 			c.add(at(sp, "task"), "a plugin task calls no task: chains belong to the project, and a plugin that needs one brings a component")
 		}
-		switch {
-		case len(calls) > 1:
-			c.add(sp, "a step calls one task; found %s", callNames(calls))
-		case kinds != 1:
-			c.add(sp, "a step has exactly one of run, task, block, or one call of a task")
+		if kinds != 1 {
+			c.add(sp, "a step has exactly one of run, uses, task, or block")
 		}
 		if (len(s.Rescue) > 0 || len(s.Always) > 0) && len(s.Block) == 0 {
 			c.add(sp, "rescue and always go with block")
 		}
 		if s.Task == "" {
-			for k, set := range map[string]bool{"with": s.With != nil, "units": len(s.Units) > 0, "yes": s.Yes, "force": s.Force} {
+			for k, set := range map[string]bool{"units": len(s.Units) > 0, "yes": s.Yes, "force": s.Force} {
 				if set {
 					c.add(at(sp, k), "%s is for task: steps", k)
 				}
@@ -1084,7 +1017,7 @@ func (c *checker) steps(path []string, steps []*Step, ids map[string]bool) {
 			c.add(at(sp, "outputs"), "outputs: is for run steps")
 		}
 		if s.Sudo != nil {
-			c.sudoBuiltin(at(sp, "sudo"), s.Calls)
+			c.sudoBuiltin(at(sp, "sudo"), s.Uses)
 		}
 		if len(s.Block) > 0 && (s.ForEach != nil || s.Retry != nil) {
 			c.add(sp, "a block has no for_each or retry")
@@ -1107,33 +1040,30 @@ func (c *checker) steps(path []string, steps []*Step, ids map[string]bool) {
 }
 
 // secrets checks each source of a secret: exactly one of sops, env, run,
-// or a call of a task of a plugin that gives the output value, each with
-// the keys that belong to it.
+// or uses, a task of a plugin that gives the output value, each with the
+// keys that belong to it.
 func (c *checker) secrets() {
 	for _, name := range slices.Sorted(maps.Keys(c.p.Secrets)) {
 		s, path := c.p.Secrets[name], []string{"secrets", name}
-		kinds := len(s.Calls)
-		for _, set := range []bool{s.Sops != "", s.EnvName != "", s.Run != nil} {
+		kinds := 0
+		for _, set := range []bool{s.Sops != "", s.EnvName != "", s.Run != nil, s.Uses != ""} {
 			if set {
 				kinds++
 			}
 		}
-		_ = c.calls(path, s.Calls, nil)
-		switch {
-		case len(s.Calls) > 1:
-			c.add(path, "a secret calls one task; found %s", callNames(s.Calls))
-		case kinds != 1:
-			c.add(path, "a secret has exactly one source: sops, env, run, or one call of a task of a plugin")
+		c.calls(path, s.Uses, s.With)
+		if kinds != 1 {
+			c.add(path, "a secret has exactly one source: sops, env, run, or uses")
 		}
 		if s.Field != "" && s.Sops == "" {
 			c.add(at(path, "field"), "field: reads one field of a sops file")
 		}
-		if s.Run == nil && len(s.Calls) == 0 {
+		if !fromProgram(s) {
 			if len(s.Env) > 0 {
-				c.add(at(path, "env"), "env: as variables is for the program of run or of a call; env: <NAME> reads a variable")
+				c.add(at(path, "env"), "env: as variables is for the program of run or uses; env: <NAME> reads a variable")
 			}
 			if len(s.Pass) > 0 {
-				c.add(at(path, "pass"), "pass: is for the program of run or of a call")
+				c.add(at(path, "pass"), "pass: is for the program of run or uses")
 			}
 		}
 		if s.Run == nil && (s.Dir != "" || !s.Shell.IsZero()) {
@@ -1144,16 +1074,17 @@ func (c *checker) secrets() {
 		}
 		c.environment(path, s.Env, s.Pass)
 		c.shellList(path, s.Shell)
-		for _, callee := range slices.Sorted(maps.Keys(s.Calls)) {
-			t, err := c.call(callee)
-			if err != nil {
-				continue // calls reported it
-			}
-			if t.Kind != TargetTask || t.Package.Plugin.Tasks[t.Task].Outputs["value"] == nil {
-				c.add(at(path, callee), "a secret comes from a task of a plugin with the output value, and %s is not one", callee)
-			} else if t.Package.Plugin.Tasks[t.Task].AsksSudo() {
-				c.add(at(path, callee), "%s runs with sudo, and a secret source runs as the operator", callee)
-			}
+		if s.Uses == "" {
+			continue
+		}
+		t, err := c.call(s.Uses)
+		if err != nil {
+			continue // calls reported it
+		}
+		if t.Kind != TargetTask || t.Package.Plugin.Tasks[t.Task].Outputs["value"] == nil {
+			c.add(at(path, "uses"), "a secret comes from a task of a plugin with the output value, and %s is not one", s.Uses)
+		} else if t.Package.Plugin.Tasks[t.Task].AsksSudo() {
+			c.add(at(path, "uses"), "%s runs with sudo, and a secret source runs as the operator", s.Uses)
 		}
 	}
 }
@@ -1315,7 +1246,7 @@ func (c *checker) argvSensitive(path []string, t *Task, marks map[string]any) {
 	if reads(argv(t.Run), marks) {
 		c.add(at(path, "run"), "%s", msg)
 	}
-	c.callArgv(path, t.Calls, marks, msg)
+	c.callArgv(path, t.Uses, t.With, marks, msg)
 	var walk func([]string, []*Step)
 	walk = func(sp []string, steps []*Step) {
 		for i, s := range steps {
@@ -1323,7 +1254,7 @@ func (c *checker) argvSensitive(path []string, t *Task, marks map[string]any) {
 			if reads(argv(s.Run), marks) {
 				c.add(at(p, "run"), "%s", msg)
 			}
-			c.callArgv(p, s.Calls, marks, msg)
+			c.callArgv(p, s.Uses, s.With, marks, msg)
 			walk(at(p, "block"), s.Block)
 			walk(at(p, "rescue"), s.Rescue)
 			walk(at(p, "always"), s.Always)
@@ -1332,10 +1263,11 @@ func (c *checker) argvSensitive(path []string, t *Task, marks map[string]any) {
 	walk(at(path, "steps"), t.Steps)
 }
 
-func (c *checker) callArgv(path []string, calls Calls, marks map[string]any, msg string) {
-	for _, name := range slices.Sorted(maps.Keys(calls)) {
-		if t, err := c.call(name); err == nil && t.Kind == TargetBuiltin && t.Task == "command" && reads(calls[name]["argv"], marks) {
-			c.add(at(path, name, "argv"), "%s", msg)
-		}
+func (c *checker) callArgv(path []string, uses string, with, marks map[string]any, msg string) {
+	if uses == "" {
+		return
+	}
+	if t, err := c.call(uses); err == nil && t.Kind == TargetBuiltin && t.Task == "command" && reads(with["argv"], marks) {
+		c.add(at(path, "with", "argv"), "%s", msg)
 	}
 }

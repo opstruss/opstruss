@@ -12,12 +12,14 @@ exec opstruss collect
 stdout 'from flow - flow-left'
 
 -- flow/opstruss.yaml --
+opstruss: "0.2"
 name: flow
 tasks:
   phase:
     run: echo flow phase
   left:
-    set: {left: flow-left}
+    uses: set
+    with: {left: flow-left}
 -- opstruss.yaml --
 name: app
 units:

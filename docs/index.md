@@ -27,7 +27,7 @@ features:
 
 ```yaml
 # opstruss.yaml
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 uses:
   ops: github.com/opstruss/catalog@v0.1

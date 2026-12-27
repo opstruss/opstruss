@@ -125,6 +125,7 @@ case "$1 $2" in
 esac
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: oncall
 description: Collect diagnostics for Alertmanager alerts and offer safe fixes in Slack
 
@@ -179,11 +180,13 @@ tasks:
     steps:
       - name: New firing alerts
         id: new
-        set:
+        uses: set
+        with:
           alerts: "${{ event.body.alerts.filter(a, a.status == 'firing' && kv('alert.' + a.fingerprint) == null).transformMapEntry(i, a, {a.fingerprint: a}) }}"
       - name: Resolved alerts
         id: resolved
-        set:
+        uses: set
+        with:
           alerts: "${{ event.body.alerts.filter(a, a.status == 'resolved' && kv('alert.' + a.fingerprint) != null).transformMapEntry(i, a, {a.fingerprint: a}) }}"
       - name: Diagnose
         id: diag
@@ -191,12 +194,14 @@ tasks:
         for_each: *checks                  # berurutan; satu pemeriksaan gagal tidak menahan yang lain
         continue_on_error: true
         timeout: 30s
-        command:
+        uses: command
+        with:
           argv: ${{ each.value }}          # list utuh: type tetap, tanpa shell
       - name: Report each alert
         id: report
         for_each: ${{ steps.new.outputs.alerts }}   # key = fingerprint
-        slack.post:
+        uses: slack.post
+        with:
           text: "${{ each.value.labels.alertname }} di ${{ each.value.labels.instance }}: ${{ each.value.annotations.summary }}"
           code: |-
             ${{ steps.diag.transformList(k, r, has(r.outputs.stdout), '$ ' + k + '\n' + r.outputs.stdout).join('\n\n') }}
@@ -205,7 +210,8 @@ tasks:
         for_each: "${{ steps.new.outputs.alerts.filter(f, steps.new.outputs.alerts[f].labels.alertname in inputs.actions) }}"
         timeout: 15m
         continue_on_error: true            # waktu habis: alert tetap ditandai
-        slack.ask:
+        uses: slack.ask
+        with:
           thread_ts: ${{ steps.report[each.value].outputs.ts }}
           text: "Jalankan ${{ inputs.actions[steps.new.outputs.alerts[each.value].labels.alertname] }}?"
           options: [Jalankan, Biarkan]
@@ -222,18 +228,21 @@ tasks:
         yes: true
       - name: Remember handled alerts
         for_each: ${{ steps.new.outputs.alerts }}
-        kv:
+        uses: kv
+        with:
           key: alert.${{ each.key }}
           value: "${{ {'ts': steps.report[each.key].outputs.ts, 'name': each.value.labels.alertname} }}"
           ttl: 4h
       - name: Resolved in the thread
         for_each: ${{ steps.resolved.outputs.alerts }}
-        slack.post:
+        uses: slack.post
+        with:
           thread_ts: ${{ kv('alert.' + each.key).ts }}
           text: "Selesai: ${{ each.value.labels.alertname }} di ${{ each.value.labels.instance }}"
       - name: Forget resolved alerts
         for_each: ${{ steps.resolved.outputs.alerts }}
-        kv:
+        uses: kv
+        with:
           key: alert.${{ each.key }}
           value: null
 

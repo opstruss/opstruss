@@ -20,21 +20,20 @@ stderr '^opstruss.yaml:3:3: units.Café: "Café" is not a name: '
 
 # tasks and packages of a catalog
 ! exec opstruss validate -C calls
-stderr '^opstruss.yaml:9:9: tasks.fetch.steps\[0\].htp: there is no task htp; did you mean http\?$'
-stderr '^opstruss.yaml:5:9: units.net.uses: ops has no package tofuu; did you mean tofu\?$'
+stderr '^opstruss.yaml:10:9: tasks.fetch.steps\[0\].uses: there is no task htp; did you mean http\?$'
+stderr '^opstruss.yaml:6:9: units.net.uses: ops has no package tofuu; did you mean tofu\?$'
 stderr 'names of three parts or more are reserved; to call a task of a package of ops, declare the package in uses:, as tofu: ops.tofu, and call tofu.plan'
-stderr '^opstruss.yaml:16:9: tasks.again.steps\[0\].retyr: neither a key nor a task; did you mean retry\?$'
-! stderr 'tasks.again.steps\[0\]: a step has exactly one'
 
-# a keyword written wrong with a value that is not a map, and a value near
-# one that a oneOf takes; a keyword, a task, and a built-in task with such a
-# value are written right
+# a key written wrong, whatever its value, and a value near one that a
+# oneOf takes
 ! exec opstruss validate -C typos
-stderr '^opstruss.yaml:4:5: tasks.t.desciption: expected object, got string; did you mean description\?$'
+stderr '^opstruss.yaml:4:5: tasks.t.desciption: unknown key; did you mean description\?$'
 stderr '^opstruss.yaml:7:9: tasks.t.steps\[0\].shell: expected array or bash or node or pwsh or python or sh; did you mean bash\?$'
 stderr '^opstruss.yaml:8:9: tasks.t.steps\[0\].env: expected object, got string$'
-stderr '^opstruss.yaml:9:9: tasks.t.steps\[1\].test: expected object, got string$'
-stderr '^opstruss.yaml:10:9: tasks.t.steps\[2\].http: expected object, got string$'
+stderr '^opstruss.yaml:10:9: tasks.t.steps\[1\].working_dir: unknown key$'
+stderr '^opstruss.yaml:12:9: tasks.t.steps\[2\].depends_on: unknown key$'
+stderr '^opstruss.yaml:14:9: tasks.t.steps\[3\].iff: unknown key; did you mean if\?$'
+stderr '^opstruss.yaml:16:9: tasks.t.steps\[4\].retyr: unknown key; did you mean retry\?$'
 
 # a duration
 ! exec opstruss validate -C duration
@@ -100,6 +99,7 @@ units:
   Café:
     run: [echo, hi]
 -- calls/opstruss.yaml --
+opstruss: "0.2"
 name: shop
 uses:
   ops: ./catalog
@@ -108,14 +108,11 @@ units:
 tasks:
   fetch:
     steps:
-      - htp: {url: https://example.com}
+      - uses: htp
+        with: {url: https://example.com}
   preview:
     steps:
-      - ops.tofu.plan: {}
-  again:
-    steps:
-      - run: [echo]
-        retyr: {attempts: 2}
+      - uses: ops.tofu.plan
 -- calls/catalog/opstruss.catalog.yaml --
 shared: []
 -- calls/catalog/tofu/opstruss.plugin.yaml --
@@ -190,6 +187,7 @@ units:
     for_each: [1, 2]
     run: [echo, "${{ each.key }}"]
 -- forms/opstruss.yaml --
+opstruss: "0.2"
 name: shop
 tasks:
   tick:
@@ -200,7 +198,8 @@ tasks:
   web:
     steps:
       - id: h
-        http: {url: "http://127.0.0.1:1/"}
+        uses: http
+        with: {url: "http://127.0.0.1:1/"}
         outputs:
           body: {from: body}
   scan:
@@ -235,7 +234,11 @@ tasks:
       - run: echo hi
         shell: bsh
         env: oops
-      - test: fast
-      - http: example.com
-  test:
-    run: echo test
+      - {run: echo hi,
+        working_dir: src}
+      - {run: echo hi,
+        depends_on: [x]}
+      - {run: echo hi,
+        iff: true}
+      - {run: echo hi,
+        retyr: {attempts: 2}}

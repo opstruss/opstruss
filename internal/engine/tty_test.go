@@ -156,10 +156,11 @@ func TestTTYWhere(t *testing.T) {
 	is := `if test -t 1; then echo "$0: tty"; else echo "$0: pipe"; fi`
 	project := writeProject(t, map[string]string{
 		"opstruss.yaml": `name: where
+opstruss: "0.2"
 uses:
   p: ./p
 secrets:
-  token: {p.token: {}}
+  token: {uses: p.token}
 units:
   plugin-unit:
     uses: p.show
@@ -180,8 +181,10 @@ tasks:
           - run: [sh, -c, '` + is + `', block-step-on]
             tty: true
         tty: false
-      - p.show: {name: manifest}
-      - p.show: {name: step-off-over-manifest}
+      - uses: p.show
+        with: {name: manifest}
+      - uses: p.show
+        with: {name: step-off-over-manifest}
         tty: false
       - run: [sh, -c, 'echo "secret: ${#TOKEN}"']
         env: {TOKEN: "${{ secrets.token }}"}

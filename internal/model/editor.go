@@ -16,8 +16,8 @@ import (
 
 // EditorSchemaFile is the JSON Schema of the files of a project for
 // editors, in the directory of the project: the schema of opstruss.yaml in
-// which each with: and each call of a task takes the inputs of what it
-// names. init names it in the first line of opstruss.yaml, and each load
+// which each with: takes the inputs of what is
+// named beside it. init names it in the first line of opstruss.yaml, and each load
 // of the project writes it again when it changes.
 const EditorSchemaFile = ".opstruss/schema.json"
 
@@ -57,7 +57,7 @@ func (t accepts) merge(o accepts) accepts {
 // editorNames are what the files of a project name, by where they name it.
 type editorNames struct {
 	units  map[string]accepts // uses: of a unit
-	calls  map[string]accepts // the key of a call of a task
+	calls  map[string]accepts // uses: of a task, a step, a secret, or from: of a watch
 	tasks  map[string]accepts // task: of a step, and the task of a trigger
 	decls  map[string]accepts // with: of a declaration in uses:
 	stacks accepts            // with: of a stack: the inputs of the project
@@ -99,8 +99,9 @@ func (n *editorNames) add(p *Project, root, local bool, seen map[*Project]bool) 
 	}
 }
 
-// names adds what a unit's uses:, a call of a task, and a declaration name
-// in the files of p, as resolve and the checker find them.
+// names adds what uses: of a unit and of what calls a task, and a
+// declaration, name in the files of p, as resolve and the checker find
+// them.
 func (n *editorNames) names(p *Project) {
 	candidates := map[string]bool{}
 	for name := range builtins() {
@@ -217,10 +218,9 @@ func (p *Project) acceptsOf(t *Target) (accepts, bool) {
 }
 
 // EditorSchema is the JSON Schema of opstruss.yaml for editors, for ps, the
-// project read for one or more of its stacks: each with: and each call of
-// a task takes the inputs of what it names, a unit's uses: offers the
-// names, and nothing is required, since a declaration, env:, or a default
-// may give an input. It accepts what validate accepts, which stays the
+// project read for one or more of its stacks: each with: takes the inputs
+// of what is named beside it, each uses: offers the names, and nothing is
+// required, since a declaration, env:, or a default may give an input. It accepts what validate accepts, which stays the
 // check.
 func EditorSchema(ps ...*Project) ([]byte, error) {
 	n := &editorNames{units: map[string]accepts{}, calls: map[string]accepts{}, tasks: map[string]accepts{}, decls: map[string]accepts{}}
@@ -242,49 +242,33 @@ func EditorSchema(ps ...*Project) ([]byte, error) {
 	object := func(name string) map[string]any { return defs[name].(map[string]any) }
 	properties := func(s map[string]any) map[string]any { return s["properties"].(map[string]any) }
 
-	unit := object("unit")
-	var conds, names, descriptions []any
-	for _, name := range slices.Sorted(maps.Keys(n.units)) {
-		t := n.units[name]
-		if !t.open {
-			conds = append(conds, withIf("uses", name, e.with(t)))
-		}
-		// The names of the project, not built-in tasks or paths.
-		if Builtin(name) == nil && !strings.HasPrefix(name, "opstruss.") && !strings.Contains(name, "/") {
-			names, descriptions = append(names, name), append(descriptions, t.description)
-		}
-	}
-	if len(conds) > 0 {
-		unit["allOf"] = conds
-	}
-	if len(names) > 0 {
-		properties(unit)["uses"].(map[string]any)["anyOf"] = []any{
-			map[string]any{"enum": names, "enumDescriptions": descriptions}, map[string]any{}}
-	}
-
-	// A step and a task call any task by name; a secret and a watch take
-	// fewer, so they keep the call of the base schema. The names are all
-	// those that resolve, so another key is a word written wrong, which the
-	// editor marks; validate says the same with its own words.
-	for _, def := range []string{"step", "task"} {
-		object(def)["additionalProperties"] = false
-		props := properties(object(def))
-		for _, name := range slices.Sorted(maps.Keys(n.calls)) {
-			if _, ok := props[name]; ok {
-				continue
-			}
-			t := n.calls[name]
-			ref := map[string]any{"$ref": "#/$defs/call"}
+	// uses gives with: of each object that writes uses: the inputs of what
+	// it names, of those in m, and offers the names of those that offers
+	// takes.
+	uses := func(m map[string]accepts, offers func(string) bool, objects ...map[string]any) {
+		var conds, names, descriptions []any
+		for _, name := range slices.Sorted(maps.Keys(m)) {
+			t := m[name]
 			if !t.open {
-				ref = e.with(t)
+				conds = append(conds, withIf("uses", name, e.with(t)))
 			}
-			call := map[string]any{"allOf": []any{ref}}
-			if t.description != "" {
-				call["description"] = t.description
+			if offers(name) {
+				names, descriptions = append(names, name), append(descriptions, t.description)
 			}
-			props[name] = call
+		}
+		for _, o := range objects {
+			o["allOf"] = conds
+			if len(names) > 0 {
+				properties(o)["uses"].(map[string]any)["anyOf"] = []any{
+					map[string]any{"enum": names, "enumDescriptions": descriptions}, map[string]any{}}
+			}
 		}
 	}
+	short := func(name string) bool { return !strings.HasPrefix(name, "opstruss.") && !strings.Contains(name, "/") }
+	// A unit offers the names of the project, not built-in tasks.
+	uses(n.units, func(name string) bool { return short(name) && Builtin(name) == nil }, object("unit"))
+	step := object("step")
+	uses(n.calls, short, step, object("task"), object("secret"), properties(object("watch"))["from"].(map[string]any))
 
 	decls := map[string]any{}
 	for _, name := range slices.Sorted(maps.Keys(n.decls)) {
@@ -301,7 +285,7 @@ func EditorSchema(ps ...*Project) ([]byte, error) {
 
 	properties(object("stack"))["with"].(map[string]any)["allOf"] = []any{e.with(n.stacks)}
 
-	conds = nil
+	conds, _ := step["allOf"].([]any)
 	tasks := map[string]any{}
 	for _, name := range slices.Sorted(maps.Keys(n.tasks)) {
 		t := n.tasks[name]
@@ -318,9 +302,7 @@ func EditorSchema(ps ...*Project) ([]byte, error) {
 				"properties": trigger["properties"], "items": trigger}}}},
 		}}
 	}
-	if len(conds) > 0 {
-		object("step")["allOf"] = conds
-	}
+	step["allOf"] = conds
 	if len(tasks) > 0 {
 		object("tasks")["properties"] = tasks
 	}

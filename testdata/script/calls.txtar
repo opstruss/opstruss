@@ -1,0 +1,101 @@
+# uses: and with: call a built-in task or a task of a plugin in a step, a
+# task of one call, a secret, and from: of a watch, with no with: when the
+# task needs no input, and a secret in with: stays hidden. A key that names
+# the task, as files called one before 0.2, says what to write.
+
+env HOME=$WORK/home
+exec chmod 755 plugins/demo/demo.sh
+
+exec opstruss main
+stdout '^main: main step 1 \| start$'
+stdout '^demo.ping \| ping -$'
+stdout '^demo.ping \| ping \*\*\*$'
+stdout '^say \| from the task$'
+! stdout 'from-demo'
+exec opstruss one
+stdout '^demo.ping \| ping hi$'
+exec opstruss --help
+stdout '^  one +demo.ping$'
+
+exec opstruss up -d --yes
+waitgrep '^line one$' fired
+exec opstruss stop
+
+cp old.yaml opstruss.yaml
+! exec opstruss validate
+stderr '^opstruss.yaml:6:11: secrets.token.demo.token: demo.token is called with uses: since 0.2; write uses: demo.token and its inputs in with:$'
+stderr '^opstruss.yaml:9:5: tasks.one.demo.ping: demo.ping is called with uses: since 0.2; write uses: demo.ping and its inputs in with:$'
+stderr '^opstruss.yaml:12:9: tasks.main.steps\[0\].log: log is called with uses: since 0.2; write uses: log and its inputs in with:$'
+stderr '^opstruss.yaml:13:9: tasks.main.steps\[1\].say: say is called with uses: since 0.2; write uses: say and its inputs in with:$'
+stderr '^opstruss.yaml:16:15: tasks.feed.on.watch.demo.lines: demo.lines is called in from: since 0.2; write from: \{uses: demo.lines, with: \{...\}\}$'
+
+-- opstruss.yaml --
+opstruss: "0.2"
+name: calls
+uses:
+  demo: ./plugins/demo
+secrets:
+  token: {uses: demo.token}
+tasks:
+  one:
+    uses: demo.ping
+    with: {text: hi}
+  main:
+    steps:
+      - uses: log
+        with: {msg: start}
+      - uses: demo.ping
+      - uses: demo.ping
+        with: {text: "${{ secrets.token }}"}
+      - task: say
+        with: {what: from the task}
+  say:
+    inputs:
+      what: {type: string}
+    run: echo "$INPUT_WHAT"
+  feed:
+    on:
+      watch:
+        from: {uses: demo.lines, with: {text: one}}
+        with: {line: "${{ event.line }}"}
+    inputs:
+      line: {type: string}
+    run: echo "line $INPUT_LINE" >> fired
+-- old.yaml --
+name: calls
+uses:
+  demo: ./plugins/demo
+  say: opstruss.log
+secrets:
+  token: {demo.token: {}}
+tasks:
+  one:
+    demo.ping: {text: hi}
+  main:
+    steps:
+      - log: {msg: start}
+      - say: {msg: start}
+  feed:
+    on:
+      watch: {demo.lines: {text: one}}
+    run: [echo]
+-- plugins/demo/opstruss.plugin.yaml --
+name: demo
+inputs:
+  text: {type: string, default: "-"}
+tasks:
+  ping:
+    run: [./demo.sh, ping]
+  token:
+    outputs:
+      value: {}
+    run: [./demo.sh, token]
+  lines:
+    run: [./demo.sh, lines]
+-- plugins/demo/demo.sh --
+#!/bin/sh
+case $1 in
+ping) echo "ping $INPUT_TEXT" ;;
+token) echo "value=from-demo" > "$OPSTRUSS_OUTPUT" ;;
+lines) echo "$INPUT_TEXT"; exec sleep 300 ;;
+esac

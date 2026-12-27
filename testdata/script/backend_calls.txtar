@@ -120,7 +120,7 @@ exec env LC_ALL=C sort store/.calls
 cmp stdout ../noscan.calls
 
 -- kv/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: kv
 backend:
   uses: ../testplugins/fakebackend
@@ -128,19 +128,26 @@ backend:
 tasks:
   fill:
     steps:
-      - kv: {key: a, value: 1}
-      - kv: {key: b, value: 2}
-      - kv: {key: c, value: 3}
+      - uses: kv
+        with: {key: a, value: 1}
+      - uses: kv
+        with: {key: b, value: 2}
+      - uses: kv
+        with: {key: c, value: 3}
       # last, so no write of fill removes it once its ttl passed
-      - kv: {key: old, value: x, ttl: 1s}
+      - uses: kv
+        with: {key: old, value: x, ttl: 1s}
   write:
-    kv: {key: job, value: done}
+    uses: kv
+    with: {key: job, value: done}
   read:
-    set: {names: "${{ size(kv('*')) }}"}
+    uses: set
+    with: {names: "${{ size(kv('*')) }}"}
   prefixed:
-    set: {names: "${{ size(kv('a*')) }}"}
+    uses: set
+    with: {names: "${{ size(kv('a*')) }}"}
 -- kvnoscan/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: kvnoscan
 backend:
   uses: ../testplugins/fakebackend
@@ -148,15 +155,21 @@ backend:
 tasks:
   fill:
     steps:
-      - kv: {key: a, value: 1}
-      - kv: {key: b, value: 2}
-      - kv: {key: c, value: 3}
+      - uses: kv
+        with: {key: a, value: 1}
+      - uses: kv
+        with: {key: b, value: 2}
+      - uses: kv
+        with: {key: c, value: 3}
       # last, so no write of fill removes it once its ttl passed
-      - kv: {key: old, value: x, ttl: 1s}
+      - uses: kv
+        with: {key: old, value: x, ttl: 1s}
   write:
-    kv: {key: job, value: done}
+    uses: kv
+    with: {key: job, value: done}
   read:
-    set: {names: "${{ size(kv('*')) }}"}
+    uses: set
+    with: {names: "${{ size(kv('*')) }}"}
 -- kv.calls --
 delete default/_kv/old
 get default/_kv/job

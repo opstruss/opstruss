@@ -121,7 +121,7 @@ func Find(dir string) (string, error) {
 // Stacks returns the stack names of the project in dir.
 func Stacks(dir string) ([]string, error) {
 	// Problems against the schema are for Load to report with the rest.
-	root, _, err := readDocument(dir, FileName, schema.Project, "", nil)
+	root, _, err := readDocument(dir, FileName, schema.Project, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func readProject(dir, stack string, session *sources.Session, check bool) (*Proj
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = real
 	}
-	root, probs, err := readDocument(dir, FileName, schema.Project, "", nil)
+	root, probs, err := readDocument(dir, FileName, schema.Project, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +307,7 @@ func readComponent(base, dir, stack string, session *sources.Session, owner *sou
 			return nil, nil, err
 		}
 	}
-	root, probs, err := readDocument(base, rel, schema.Project, "", session)
+	root, probs, err := readDocument(base, rel, schema.Project, session)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -407,14 +407,28 @@ func ValidateWith(ctx context.Context, dir string, opts sources.Options) (Proble
 }
 
 // readDocument reads and parses a file, and returns how it differs from
-// its schema at level, or at the level that the file says when level is
-// empty; the document comes back with them, so the files it includes are
-// still checked.  A file inside a source that src fetched is named by its
-// address in problems, not by the path of its copy in the cache.
-func readDocument(dir, rel string, k schema.Kind, level string, src *sources.Session) (*document, Problems, error) {
-	data, err := os.ReadFile(filepath.Join(dir, rel))
+// its schema at the level that it says; the document comes back with them,
+// so the files it includes are still checked.
+func readDocument(dir, rel string, k schema.Kind, src *sources.Session) (*document, Problems, error) {
+	doc, err := parseDocument(dir, rel, src)
 	if err != nil {
 		return nil, nil, err
+	}
+	uses, _ := doc.value["uses"].(map[string]any)
+	probs, err := doc.check(k, schema.LevelOf(doc.value), uses)
+	if err != nil {
+		return nil, nil, err
+	}
+	return doc, probs, nil
+}
+
+// parseDocument reads and parses a file.  A file inside a source that src
+// fetched is named by its address in problems, not by the path of its copy
+// in the cache.
+func parseDocument(dir, rel string, src *sources.Session) (*document, error) {
+	data, err := os.ReadFile(filepath.Join(dir, rel))
+	if err != nil {
+		return nil, err
 	}
 	name := rel
 	if src != nil {
@@ -424,41 +438,50 @@ func readDocument(dir, rel string, k schema.Kind, level string, src *sources.Ses
 	}
 	doc, err := parseYAML(data, name)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	doc.file = rel
-	if level == "" {
-		level = schema.LevelOf(doc.value)
-	}
-	found, err := schema.ValidateAt(k, doc.value, level)
+	return doc, nil
+}
+
+// check returns how d differs from the schema of k at level; uses is the
+// uses: of the files that d is one of.
+func (d *document) check(k schema.Kind, level string, uses map[string]any) (Problems, error) {
+	found, err := schema.ValidateAt(k, d.value, level)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	var probs Problems
 	for _, f := range found {
-		msg := f.Message
-		// A key that is not a keyword reads as a call of a task, so an
-		// Ansible keyword fails as one; say what OpsTruss writes instead.
-		if n := len(f.Path); n >= 3 && (f.Path[n-3] == "steps" || f.Path[n-3] == "tasks" || f.Path[n-2] == "steps") {
-			if hint, ok := ansibleHint(f.Path[n-1]); ok {
-				msg = hint
-			}
-		}
-		if hint, ok := schemaHint(f.Path, f.Message, doc.value); ok {
-			msg = hint
-		} else if k == schema.Include && slices.Equal(f.Path, []string{"include"}) {
-			msg = "an included file cannot include others; list it in include: of " + FileName
-		} else if msg == f.Message && len(f.Known) > 0 {
-			// A typo of a key, or of a value of an enum.
-			word, _ := valueAt(doc.value, f.Path).(string)
-			if f.Message == "unknown key" {
-				word = f.Path[len(f.Path)-1]
-			}
-			msg += expr.DidYouMean(word, f.Known)
-		}
-		probs = append(probs, doc.problem(f.Path, "%s", msg))
+		probs = append(probs, d.problem(f.Path, "%s", d.explain(k, f, uses)))
 	}
-	return doc, probs, nil
+	return probs, nil
+}
+
+// explain is what to write instead of what f found in d, where OpsTruss
+// knows it, and otherwise the message of the schema, with what was meant
+// when it is near.
+func (d *document) explain(k schema.Kind, f schema.Problem, uses map[string]any) string {
+	if hint, ok := formerCall(f, uses); ok {
+		return hint
+	}
+	if hint, ok := schemaHint(f.Path, f.Message, d.value); ok {
+		return hint
+	}
+	if place := callPlace(f.Path); place == "task" || place == "step" {
+		if hint, ok := ansibleHint(f.Path[len(f.Path)-1]); ok {
+			return hint
+		}
+	}
+	if k == schema.Include && slices.Equal(f.Path, []string{"include"}) {
+		return "an included file cannot include others; list it in include: of " + FileName
+	}
+	// A typo of a key, or of a value of an enum.
+	word, _ := valueAt(d.value, f.Path).(string)
+	if f.Message == "unknown key" {
+		word = f.Path[len(f.Path)-1]
+	}
+	return f.Message + expr.DidYouMean(word, f.Known)
 }
 
 func mapAt(doc map[string]any, path ...string) (map[string]any, bool) {
@@ -495,6 +518,11 @@ var (
 func (p *Project) include(d *document, path []string) Problems {
 	globs, _ := valueAt(d.value, path).([]any)
 	var probs Problems
+	var files []*document
+	// What any of the files declares in uses:, for messages.
+	uses := map[string]any{}
+	declared, _ := p.doc["uses"].(map[string]any)
+	maps.Copy(uses, declared)
 	for i, g := range globs {
 		pattern, ok := g.(string)
 		if !ok {
@@ -541,18 +569,29 @@ func (p *Project) include(d *document, path []string) Problems {
 					continue
 				}
 			}
-			inc, ip, err := readDocument(p.base, filepath.Join(p.rel(), filepath.FromSlash(m)), schema.Include, schema.LevelOf(p.root.value), p.Sources)
+			inc, err := parseDocument(p.base, filepath.Join(p.rel(), filepath.FromSlash(m)), p.Sources)
 			var pp Problems
 			switch {
 			case errors.As(err, &pp):
 				probs = append(probs, pp...)
 			case err != nil:
 				probs = append(probs, d.problem(at, "%v", err))
-			case len(ip) > 0:
-				probs = append(probs, ip...)
 			default:
-				probs = append(probs, p.merge(inc)...)
+				files = append(files, inc)
+				declared, _ := inc.value["uses"].(map[string]any)
+				maps.Copy(uses, declared)
 			}
+		}
+	}
+	for _, inc := range files {
+		ip, err := inc.check(schema.Include, schema.LevelOf(p.root.value), uses)
+		switch {
+		case err != nil:
+			probs = append(probs, inc.problem(nil, "%v", err))
+		case len(ip) > 0:
+			probs = append(probs, ip...)
+		default:
+			probs = append(probs, p.merge(inc)...)
 		}
 	}
 	return probs

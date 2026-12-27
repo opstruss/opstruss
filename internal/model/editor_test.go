@@ -65,6 +65,7 @@ func editorAccepts(t *testing.T, dir string) {
 
 func TestEditorSchema(t *testing.T) {
 	project := `name: app
+opstruss: "0.2"
 inputs:
   domain: {type: string}
 uses:
@@ -128,19 +129,19 @@ tasks:
 		{"uses: infra.dns\n", "uses: infra.mail\n    with: {host: 1}\n", false},
 		{"uses: infra.dns\n", "uses: a.build\n    with: {file: x, tag: 1}\n", false},
 		{"uses: infra.dns\n", "uses: unknown\n    with: {anything: 1}\n", true},
-		// calls of tasks by name
-		{"    run: [echo]\n", "    a.build: {file: x, tag: 1}\n", false},
-		{"    run: [echo]\n", "    fetch: {url: x, method: 7}\n", false},
-		{"    run: [echo]\n", "    opstruss.http: {url: x, nope: 1}\n", false},
-		{"    run: [echo]\n", "    set: {anything: 1}\n", true},
-		{"      - task: deploy\n", "      - http: {url: x}\n      - log: {msg: hi, level: loud}\n      - task: deploy\n", false},
-		// a key that is neither a key nor a task that resolves is a word
-		// written wrong
+		// with: of a task and a step, by what uses: names
+		{"    run: [echo]\n", "    uses: a.build\n    with: {file: x, tag: 1}\n", false},
+		{"    run: [echo]\n", "    uses: fetch\n    with: {url: x, method: 7}\n", false},
+		{"    run: [echo]\n", "    uses: opstruss.http\n    with: {url: x, nope: 1}\n", false},
+		{"    run: [echo]\n", "    uses: set\n    with: {anything: 1}\n", true},
+		{"      - task: deploy\n", "      - uses: http\n        with: {url: x}\n      - uses: log\n        with: {msg: hi, level: loud}\n      - task: deploy\n", false},
+		// a key of its own is a word written wrong, also one that names a task
+		{"      - task: deploy\n", "      - log: {msg: hi}\n      - task: deploy\n", false},
 		{"      - task: deploy\n", "      - task: deploy\n        retyr: {attempts: 3}\n", false},
 		{"      - task: deploy\n", "      - task: deploy\n        nmae: x\n", false},
 		{"    run: [echo]\n", "    run: [echo]\n    retyr: {attempts: 3}\n", false},
 		{"    run: [echo]\n", "    run: [echo]\n    x-note: kept\n", true},
-		{"      - task: deploy\n", "      - fetch: {url: x}\n      - opstruss.log: {msg: hi}\n      - a.build: {file: x}\n      - task: deploy\n", true},
+		{"      - task: deploy\n", "      - uses: fetch\n        with: {url: x}\n      - uses: opstruss.log\n        with: {msg: hi}\n      - uses: a.build\n        with: {file: x}\n      - task: deploy\n", true},
 		// task: of a step and the triggers of a task
 		{"with: {env: dev}", "with: {env: staging}", false},
 		{"with: {env: dev}", `with: {env: "${{ inputs.domain }}"}`, true},

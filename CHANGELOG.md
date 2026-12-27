@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- A step, a task of one call, and a secret name the task that they call in `uses:` and give its inputs in `with:`: write `uses: log` and `with: {msg: hi}` for `log: {msg: hi}`, and `uses: vault.read` for `vault.read:`. A `watch` names the program that it reads in `from:`, as `from: {uses: mqtt.subscribe, with: {topic: alerts}}`. `task:` stays as it is.
+- Each file that writes the new form needs `opstruss: "0.2"`, and `validate` names what to write for each call in the old form.
+- A unit that uses a task of the project runs once more when you rewrite a call in that task, since the digest of the unit holds the task as written.
+- `opstruss runs rerun` refuses a run that a `watch` of a program made before you rewrite it, as after any other change to that trigger.
+
+### Changed
+
+- A key that a step, a task, a secret, or a `watch` does not know is an unknown key, with a suggestion, also in an editor with only the published schema, rather than a call of a task that is not there.
+- A name in `uses:` may be the same as a key of a step or a task, such as `retry`, since names are no longer keys.
+
 ## [0.1.0] - 2026-12-27
 
 ### Upgrade notes

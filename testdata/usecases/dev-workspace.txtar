@@ -215,6 +215,7 @@ echo "claude review tests=$tests key=${ANTHROPIC_API_KEY:+set}" >> "$d/calls"
 jq -n --arg n "$lines" '{type: "result", result: "## Ringkasan\n\nDiff \($n) baris; test perlu diperbaiki dulu."}'
 -- ops/opstruss.yaml --
 # ~/ops/opstruss.yaml
+opstruss: "0.2"
 name: workspace
 description: My daily developer workspace for reviews, issues, tests, and notes
 
@@ -295,7 +296,8 @@ tasks:
           list: {from: stdout, format: json}
       - name: My Linear issues
         id: issues
-        linear:
+        uses: linear
+        with:
           body:
             query: |
               query {
@@ -340,7 +342,8 @@ tasks:
           list: {from: stdout, format: json}
       - name: Done today
         id: done
-        linear:
+        uses: linear
+        with:
           body:
             query: |
               query {
@@ -371,7 +374,8 @@ tasks:
     steps:
       - name: Issue
         id: issue
-        linear:
+        uses: linear
+        with:
           body:
             query: 'query($id: String!) { issue(id: $id) { id title branchName url } }'
             variables:
@@ -380,7 +384,8 @@ tasks:
         dir: *here
         run: [git, switch, -c, "${{ steps.issue.outputs.body.data.issue.branchName }}", origin/main]
       - name: In Progress
-        linear:
+        uses: linear
+        with:
           body:
             query: 'mutation($id: String!, $state: String!) { issueUpdate(id: $id, input: {stateId: $state}) { success } }'
             variables:
@@ -424,13 +429,15 @@ tasks:
         continue_on_error: true
       - name: AI review draft
         id: ai
-        agent.review:
+        uses: agent.review
+        with:
           dir: ${{ steps.tree.outputs.dir }}
           tests_passed: ${{ steps.test.outcome == 'success' }}
           credentials:
             ANTHROPIC_API_KEY: ${{ secrets.anthropic }}
       - name: Review note
-        write:
+        uses: write
+        with:
           path: ${{ inputs.vault }}/Reviews/${{ inputs.pr }}.md
           content: '${{ "# PR " + string(inputs.pr) + ": " + steps.tree.outputs.title + "\n\nTest: " + steps.test.outcome + "\n\n" + steps.ai.outputs.markdown }}'
       - name: Post the review
@@ -475,7 +482,8 @@ tasks:
           issue: {type: string}
       - name: In Review
         if: steps.ready.outputs.issue != ''
-        linear:
+        uses: linear
+        with:
           body:
             query: 'mutation($id: String!, $state: String!) { issueUpdate(id: $id, input: {stateId: $state}) { success } }'
             variables:

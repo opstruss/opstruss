@@ -507,7 +507,7 @@
       "additionalProperties": { "$ref": "#/$defs/secret" }
     },
     "secret": {
-      "description": "One source: sops, env, run, or a call of a plugin task whose output is value.",
+      "description": "One source: sops, env, run, or uses, a task of a plugin whose output is value.",
       "type": "object",
       "properties": {
         "sops": {
@@ -531,9 +531,16 @@
           "$ref": "#/$defs/command",
           "description": "A program whose standard output is the secret, such as op read."
         },
+        "uses": {
+          "description": "The task of a plugin whose output value is the secret, as <name in uses:>.<task>.",
+          "type": "string",
+          "minLength": 1,
+          "x-since": "0.2"
+        },
+        "with": { "description": "Inputs of the task that uses: names.", "type": "object", "x-since": "0.2" },
         "pass": {
           "$ref": "#/$defs/pass",
-          "description": "Variables of the environment that the program of run: gets."
+          "description": "Variables of the environment that the program of run: or of the task gets."
         },
         "dir": {
           "description": "The directory the program of run: starts in, relative to this file.",
@@ -545,7 +552,7 @@
         }
       },
       "patternProperties": { "^x-": true },
-      "additionalProperties": { "$ref": "#/$defs/call" }
+      "additionalProperties": false
     },
     "encryptionKeys": {
       "description": "What opens the data key of each stack: age recipients (age1...), opened by OpsTruss, and keys that the sops program wraps it for.",
@@ -765,9 +772,8 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "additionalProperties": { "$ref": "#/$defs/task" }
     },
-    "call": { "description": "A call of a task by name, with its inputs.", "type": "object" },
     "task": {
-      "description": "Exactly one of run, steps, or one call of a task.",
+      "description": "Exactly one of run, steps, or uses.",
       "type": "object",
       "properties": {
         "description": {
@@ -781,6 +787,13 @@
         "outputs": { "$ref": "#/$defs/outputs", "description": "Outputs of the task." },
         "run": { "$ref": "#/$defs/command", "description": "The program of the task." },
         "steps": { "$ref": "#/$defs/steps", "description": "The steps of the task." },
+        "uses": {
+          "description": "A built-in task, a name in uses: that stands for one, or a task of a plugin, as <name in uses:>.<task>, that this task runs; its outputs are those of this task.",
+          "type": "string",
+          "minLength": 1,
+          "x-since": "0.2"
+        },
+        "with": { "description": "Inputs of the task that uses: names.", "type": "object", "x-since": "0.2" },
         "shell": {
           "$ref": "#/$defs/shell",
           "description": "The shell that runs a script, also for each step; sh by default. A list is a program and its arguments, which gets the script as its last argument, as [python3, -c].",
@@ -881,15 +894,12 @@
           "type": "boolean"
         },
         "global": {
-          "description": "Run the task once for the whole project rather than in a stack, reading only what is the same for every stack; an object is a call of a task named global in uses:.",
-          "oneOf": [
-            { "type": "boolean" },
-            { "$ref": "#/$defs/call" }
-          ]
+          "description": "Run the task once for the whole project rather than in a stack, reading only what is the same for every stack.",
+          "type": "boolean"
         }
       },
       "patternProperties": { "^x-": true },
-      "additionalProperties": { "$ref": "#/$defs/call" }
+      "additionalProperties": false
     },
     "concurrencyMode": {
       "description": "What a new run does while another run of the task goes on: queue, cancel the other, skip, or run in parallel; queue by default.",
@@ -902,7 +912,7 @@
       "items": { "$ref": "#/$defs/step" }
     },
     "step": {
-      "description": "Exactly one of run, task, block, or one call of a task.",
+      "description": "Exactly one of run, uses, task, or block.",
       "type": "object",
       "properties": {
         "name": { "description": "The name that the output shows for the step.", "type": "string" },
@@ -915,6 +925,12 @@
           "description": "A condition that skips the step when false."
         },
         "run": { "$ref": "#/$defs/command", "description": "A program." },
+        "uses": {
+          "description": "A built-in task, a name in uses: that stands for one, or a task of a plugin, as <name in uses:>.<task>, to run. A task of the project goes in task:.",
+          "type": "string",
+          "minLength": 1,
+          "x-since": "0.2"
+        },
         "task": {
           "description": "A task of the project, or a standard task such as up, to run.",
           "type": "string",
@@ -932,7 +948,7 @@
           "$ref": "#/$defs/steps",
           "description": "Steps that run after block and rescue, whether they failed or not."
         },
-        "with": { "description": "Inputs of the task of task:.", "type": "object" },
+        "with": { "description": "Inputs of the task that uses: or task: names.", "type": "object" },
         "units": {
           "description": "The units whose task task: runs, such as up, destroy, status, or logs, also when a task of the project has the same name.",
           "type": "array",
@@ -992,7 +1008,7 @@
         }
       },
       "patternProperties": { "^x-": true },
-      "additionalProperties": { "$ref": "#/$defs/call" }
+      "additionalProperties": false
     },
     "triggers": {
       "description": "What runs a task from the daemon of the stack.",
@@ -1158,7 +1174,7 @@
       "additionalProperties": false
     },
     "watch": {
-      "description": "Exactly one source: unit, paths, or one call of a task.",
+      "description": "Exactly one source: unit, paths, or from.",
       "type": "object",
       "properties": {
         "unit": {
@@ -1169,6 +1185,22 @@
         "paths": {
           "$ref": "#/$defs/paths",
           "description": "Files to watch, relative to this file."
+        },
+        "from": {
+          "description": "A program that keeps running and writes a line per event: the built-in task command, or a task of a plugin.",
+          "type": "object",
+          "properties": {
+            "uses": {
+              "description": "command, or a task of a plugin, as <name in uses:>.<task>.",
+              "type": "string",
+              "minLength": 1
+            },
+            "with": { "description": "Inputs of the task that uses: names.", "type": "object" }
+          },
+          "required": ["uses"],
+          "patternProperties": { "^x-": true },
+          "additionalProperties": false,
+          "x-since": "0.2"
         },
         "stream": {
           "description": "Which output of the service: stdout, stderr, or both; both by default.",
@@ -1190,7 +1222,7 @@
         "with": { "description": "Inputs of the task for runs of this trigger.", "type": "object" }
       },
       "patternProperties": { "^x-": true },
-      "additionalProperties": { "$ref": "#/$defs/call" }
+      "additionalProperties": false
     },
     "after": {
       "description": "Running after a run of another task or command ends.",

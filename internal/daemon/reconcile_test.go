@@ -52,6 +52,7 @@ func taken(t *testing.T, s *source) {
 // and hands them the new snapshot.
 func TestInstallKeepsSources(t *testing.T) {
 	yaml := `name: shop
+opstruss: "0.2"
 tasks:
   tick:
     run: "true"
@@ -63,7 +64,7 @@ tasks:
     env: {LINE: '${{ event.line }}'}
     on:
       watch:
-        command: {argv: [sh, -c, 'echo started >> starts; exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'echo started >> starts; exec sleep 300']}}
 `
 	d, dir := triggerDaemon(t, yaml, nil)
 	eventually(t, "the source starts", func() bool { return len(lines(t, filepath.Join(dir, "starts"))) == 1 })
@@ -108,11 +109,12 @@ tasks:
 func TestInstallMatchesBySource(t *testing.T) {
 	watch := func(who, prog string) string {
 		return `
-        - command: {argv: [sh, -c, 'echo ` + prog + ` >> starts; exec sleep 300']}
+        - from: {uses: command, with: {argv: [sh, -c, 'echo ` + prog + ` >> starts; exec sleep 300']}}
           with: {who: ` + who + `}`
 	}
 	project := func(watches ...string) string {
 		return `name: shop
+opstruss: "0.2"
 tasks:
   feed:
     inputs:
@@ -173,12 +175,13 @@ tasks:
 // variables that it does not get change.
 func TestInstallEffectiveEnvironment(t *testing.T) {
 	yaml := `name: shop
+opstruss: "0.2"
 tasks:
   feed:
     run: "true"
     on:
       watch:
-        command: {argv: [sh, -c, 'echo "home=${HOME-none}" >> starts; exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'echo "home=${HOME-none}" >> starts; exec sleep 300']}}
 `
 	d, dir := triggerDaemon(t, yaml, nil)
 	starts := 1
@@ -213,6 +216,7 @@ tasks:
 func TestInstallBatch(t *testing.T) {
 	project := func(v string, watch bool) string {
 		yaml := `name: shop
+opstruss: "0.2"
 tasks:
   feed:
     inputs:
@@ -223,7 +227,7 @@ tasks:
 		if watch {
 			yaml += `    on:
       watch:
-        command: {argv: [sh, -c, 'exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'exec sleep 300']}}
         debounce: 1h
         with: {v: ` + v + `}
 `
@@ -265,6 +269,7 @@ tasks:
 func TestWebhookKeepsItsSnapshot(t *testing.T) {
 	project := func(v string) string {
 		return `name: shop
+opstruss: "0.2"
 inputs:
   hook: {type: string, env: HOOK}
 daemon:
@@ -319,12 +324,13 @@ tasks:
 // before, with their snapshot.
 func TestInstallKeepsWhatItCannotPrepare(t *testing.T) {
 	good := `name: shop
+opstruss: "0.2"
 tasks:
   feed:
     run: "true"
     on:
       watch:
-        command: {argv: [sh, -c, 'exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'exec sleep 300']}}
 `
 	d, dir := triggerDaemon(t, good, nil)
 	before, snap := sourcesOf(d), d.trig.snap
@@ -333,7 +339,7 @@ tasks:
     on:
       every: 1h
       watch:
-        command: {argv: [sh, -c, '${{ file("missing") }}']}
+        from: {uses: command, with: {argv: [sh, -c, '${{ file("missing") }}']}}
 `)
 	if after := sourcesOf(d); !maps.Equal(after, before) || d.trig.snap != snap {
 		t.Fatalf("sources %v, were %v", slices.Sorted(maps.Keys(after)), slices.Sorted(maps.Keys(before)))
@@ -348,13 +354,14 @@ tasks:
 // the triggers closed; neither does a run.
 func TestInstallsOneAtATime(t *testing.T) {
 	yaml := `name: shop
+opstruss: "0.2"
 tasks:
   feed:
     run: echo fired >> fired
     on:
       every: 1h
       watch:
-        command: {argv: [sh, -c, 'echo started >> starts; exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'echo started >> starts; exec sleep 300']}}
 `
 	d, dir := triggerDaemon(t, yaml, nil)
 	var wg sync.WaitGroup

@@ -21,7 +21,7 @@ cp expr.yaml opstruss.yaml
 stderr 'tasks.t.shell\[1\]: \$\{\{ \}\} is not allowed in shell:; pass values through env:'
 
 -- opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shells
 tasks:
   report:
@@ -30,9 +30,11 @@ tasks:
       - run: echo "$MARK 1"
       - run: echo "${MARK:-name} 2"
         shell: sh
-      - command:
+      - uses: command
+        with:
           script: echo "$MARK 3"
-      - command:
+      - uses: command
+        with:
           script: echo "$MARK 4"
           shell: [env, MARK=with, sh, -c]
 units:

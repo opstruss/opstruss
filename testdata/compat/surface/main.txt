@@ -1109,8 +1109,6 @@ schema plugin tasks
 schema plugin tasks type object
 schema plugin tasks.<name>
 schema plugin tasks.<name> type object
-schema plugin tasks.<name>.<name>
-schema plugin tasks.<name>.<name> type object
 schema plugin tasks.<name>.approval
 schema plugin tasks.<name>.approval default "auto"
 schema plugin tasks.<name>.approval value "ask"
@@ -1157,7 +1155,6 @@ schema plugin tasks.<name>.for_each type object
 schema plugin tasks.<name>.for_each type string
 schema plugin tasks.<name>.global
 schema plugin tasks.<name>.global type boolean
-schema plugin tasks.<name>.global type object
 schema plugin tasks.<name>.if
 schema plugin tasks.<name>.if type boolean
 schema plugin tasks.<name>.if type string
@@ -1288,12 +1285,18 @@ schema plugin tasks.<name>.on.schedule[].x-* type any
 schema plugin tasks.<name>.on.watch
 schema plugin tasks.<name>.on.watch type array
 schema plugin tasks.<name>.on.watch type object
-schema plugin tasks.<name>.on.watch.<name>
-schema plugin tasks.<name>.on.watch.<name> type object
 schema plugin tasks.<name>.on.watch.batch
 schema plugin tasks.<name>.on.watch.batch type string
 schema plugin tasks.<name>.on.watch.debounce
 schema plugin tasks.<name>.on.watch.debounce type string
+schema plugin tasks.<name>.on.watch.from
+schema plugin tasks.<name>.on.watch.from type object
+schema plugin tasks.<name>.on.watch.from.uses
+schema plugin tasks.<name>.on.watch.from.uses type string
+schema plugin tasks.<name>.on.watch.from.with
+schema plugin tasks.<name>.on.watch.from.with type object
+schema plugin tasks.<name>.on.watch.from.x-*
+schema plugin tasks.<name>.on.watch.from.x-* type any
 schema plugin tasks.<name>.on.watch.if
 schema plugin tasks.<name>.on.watch.if type boolean
 schema plugin tasks.<name>.on.watch.if type string
@@ -1317,12 +1320,18 @@ schema plugin tasks.<name>.on.watch.x-*
 schema plugin tasks.<name>.on.watch.x-* type any
 schema plugin tasks.<name>.on.watch[]
 schema plugin tasks.<name>.on.watch[] type object
-schema plugin tasks.<name>.on.watch[].<name>
-schema plugin tasks.<name>.on.watch[].<name> type object
 schema plugin tasks.<name>.on.watch[].batch
 schema plugin tasks.<name>.on.watch[].batch type string
 schema plugin tasks.<name>.on.watch[].debounce
 schema plugin tasks.<name>.on.watch[].debounce type string
+schema plugin tasks.<name>.on.watch[].from
+schema plugin tasks.<name>.on.watch[].from type object
+schema plugin tasks.<name>.on.watch[].from.uses
+schema plugin tasks.<name>.on.watch[].from.uses type string
+schema plugin tasks.<name>.on.watch[].from.with
+schema plugin tasks.<name>.on.watch[].from.with type object
+schema plugin tasks.<name>.on.watch[].from.x-*
+schema plugin tasks.<name>.on.watch[].from.x-* type any
 schema plugin tasks.<name>.on.watch[].if
 schema plugin tasks.<name>.on.watch[].if type boolean
 schema plugin tasks.<name>.on.watch[].if type string
@@ -1555,8 +1564,6 @@ schema plugin tasks.<name>.steps
 schema plugin tasks.<name>.steps type array
 schema plugin tasks.<name>.steps[]
 schema plugin tasks.<name>.steps[] type object
-schema plugin tasks.<name>.steps[].<name>
-schema plugin tasks.<name>.steps[].<name> type object
 schema plugin tasks.<name>.steps[].always
 schema plugin tasks.<name>.steps[].block
 schema plugin tasks.<name>.steps[].changed_when
@@ -1716,6 +1723,8 @@ schema plugin tasks.<name>.steps[].units
 schema plugin tasks.<name>.steps[].units type array
 schema plugin tasks.<name>.steps[].units[]
 schema plugin tasks.<name>.steps[].units[] type string
+schema plugin tasks.<name>.steps[].uses
+schema plugin tasks.<name>.steps[].uses type string
 schema plugin tasks.<name>.steps[].with
 schema plugin tasks.<name>.steps[].with type object
 schema plugin tasks.<name>.steps[].x-*
@@ -1742,6 +1751,10 @@ schema plugin tasks.<name>.timeout default "6h"
 schema plugin tasks.<name>.timeout type string
 schema plugin tasks.<name>.tty
 schema plugin tasks.<name>.tty type boolean
+schema plugin tasks.<name>.uses
+schema plugin tasks.<name>.uses type string
+schema plugin tasks.<name>.with
+schema plugin tasks.<name>.with type object
 schema plugin tasks.<name>.x-*
 schema plugin tasks.<name>.x-* type any
 schema plugin x-*
@@ -1877,8 +1890,6 @@ schema project secrets
 schema project secrets type object
 schema project secrets.<name>
 schema project secrets.<name> type object
-schema project secrets.<name>.<name>
-schema project secrets.<name>.<name> type object
 schema project secrets.<name>.dir
 schema project secrets.<name>.dir type string
 schema project secrets.<name>.env
@@ -1911,6 +1922,10 @@ schema project secrets.<name>.shell[]
 schema project secrets.<name>.shell[] type string
 schema project secrets.<name>.sops
 schema project secrets.<name>.sops type string
+schema project secrets.<name>.uses
+schema project secrets.<name>.uses type string
+schema project secrets.<name>.with
+schema project secrets.<name>.with type object
 schema project secrets.<name>.x-*
 schema project secrets.<name>.x-* type any
 schema project stacks
@@ -1973,8 +1988,6 @@ schema project stacks.<name>.secrets
 schema project stacks.<name>.secrets type object
 schema project stacks.<name>.secrets.<name>
 schema project stacks.<name>.secrets.<name> type object
-schema project stacks.<name>.secrets.<name>.<name>
-schema project stacks.<name>.secrets.<name>.<name> type object
 schema project stacks.<name>.secrets.<name>.dir
 schema project stacks.<name>.secrets.<name>.dir type string
 schema project stacks.<name>.secrets.<name>.env
@@ -2007,6 +2020,10 @@ schema project stacks.<name>.secrets.<name>.shell[]
 schema project stacks.<name>.secrets.<name>.shell[] type string
 schema project stacks.<name>.secrets.<name>.sops
 schema project stacks.<name>.secrets.<name>.sops type string
+schema project stacks.<name>.secrets.<name>.uses
+schema project stacks.<name>.secrets.<name>.uses type string
+schema project stacks.<name>.secrets.<name>.with
+schema project stacks.<name>.secrets.<name>.with type object
 schema project stacks.<name>.secrets.<name>.x-*
 schema project stacks.<name>.secrets.<name>.x-* type any
 schema project stacks.<name>.with
@@ -2017,8 +2034,6 @@ schema project tasks
 schema project tasks type object
 schema project tasks.<name>
 schema project tasks.<name> type object
-schema project tasks.<name>.<name>
-schema project tasks.<name>.<name> type object
 schema project tasks.<name>.approval
 schema project tasks.<name>.approval default "auto"
 schema project tasks.<name>.approval value "ask"
@@ -2065,7 +2080,6 @@ schema project tasks.<name>.for_each type object
 schema project tasks.<name>.for_each type string
 schema project tasks.<name>.global
 schema project tasks.<name>.global type boolean
-schema project tasks.<name>.global type object
 schema project tasks.<name>.if
 schema project tasks.<name>.if type boolean
 schema project tasks.<name>.if type string
@@ -2196,12 +2210,18 @@ schema project tasks.<name>.on.schedule[].x-* type any
 schema project tasks.<name>.on.watch
 schema project tasks.<name>.on.watch type array
 schema project tasks.<name>.on.watch type object
-schema project tasks.<name>.on.watch.<name>
-schema project tasks.<name>.on.watch.<name> type object
 schema project tasks.<name>.on.watch.batch
 schema project tasks.<name>.on.watch.batch type string
 schema project tasks.<name>.on.watch.debounce
 schema project tasks.<name>.on.watch.debounce type string
+schema project tasks.<name>.on.watch.from
+schema project tasks.<name>.on.watch.from type object
+schema project tasks.<name>.on.watch.from.uses
+schema project tasks.<name>.on.watch.from.uses type string
+schema project tasks.<name>.on.watch.from.with
+schema project tasks.<name>.on.watch.from.with type object
+schema project tasks.<name>.on.watch.from.x-*
+schema project tasks.<name>.on.watch.from.x-* type any
 schema project tasks.<name>.on.watch.if
 schema project tasks.<name>.on.watch.if type boolean
 schema project tasks.<name>.on.watch.if type string
@@ -2225,12 +2245,18 @@ schema project tasks.<name>.on.watch.x-*
 schema project tasks.<name>.on.watch.x-* type any
 schema project tasks.<name>.on.watch[]
 schema project tasks.<name>.on.watch[] type object
-schema project tasks.<name>.on.watch[].<name>
-schema project tasks.<name>.on.watch[].<name> type object
 schema project tasks.<name>.on.watch[].batch
 schema project tasks.<name>.on.watch[].batch type string
 schema project tasks.<name>.on.watch[].debounce
 schema project tasks.<name>.on.watch[].debounce type string
+schema project tasks.<name>.on.watch[].from
+schema project tasks.<name>.on.watch[].from type object
+schema project tasks.<name>.on.watch[].from.uses
+schema project tasks.<name>.on.watch[].from.uses type string
+schema project tasks.<name>.on.watch[].from.with
+schema project tasks.<name>.on.watch[].from.with type object
+schema project tasks.<name>.on.watch[].from.x-*
+schema project tasks.<name>.on.watch[].from.x-* type any
 schema project tasks.<name>.on.watch[].if
 schema project tasks.<name>.on.watch[].if type boolean
 schema project tasks.<name>.on.watch[].if type string
@@ -2463,8 +2489,6 @@ schema project tasks.<name>.steps
 schema project tasks.<name>.steps type array
 schema project tasks.<name>.steps[]
 schema project tasks.<name>.steps[] type object
-schema project tasks.<name>.steps[].<name>
-schema project tasks.<name>.steps[].<name> type object
 schema project tasks.<name>.steps[].always
 schema project tasks.<name>.steps[].block
 schema project tasks.<name>.steps[].changed_when
@@ -2624,6 +2648,8 @@ schema project tasks.<name>.steps[].units
 schema project tasks.<name>.steps[].units type array
 schema project tasks.<name>.steps[].units[]
 schema project tasks.<name>.steps[].units[] type string
+schema project tasks.<name>.steps[].uses
+schema project tasks.<name>.steps[].uses type string
 schema project tasks.<name>.steps[].with
 schema project tasks.<name>.steps[].with type object
 schema project tasks.<name>.steps[].x-*
@@ -2650,6 +2676,10 @@ schema project tasks.<name>.timeout default "6h"
 schema project tasks.<name>.timeout type string
 schema project tasks.<name>.tty
 schema project tasks.<name>.tty type boolean
+schema project tasks.<name>.uses
+schema project tasks.<name>.uses type string
+schema project tasks.<name>.with
+schema project tasks.<name>.with type object
 schema project tasks.<name>.x-*
 schema project tasks.<name>.x-* type any
 schema project units
@@ -2871,8 +2901,6 @@ schema project units.<name>.tasks
 schema project units.<name>.tasks type object
 schema project units.<name>.tasks.<name>
 schema project units.<name>.tasks.<name> type object
-schema project units.<name>.tasks.<name>.<name>
-schema project units.<name>.tasks.<name>.<name> type object
 schema project units.<name>.tasks.<name>.approval
 schema project units.<name>.tasks.<name>.approval default "auto"
 schema project units.<name>.tasks.<name>.approval value "ask"
@@ -2919,7 +2947,6 @@ schema project units.<name>.tasks.<name>.for_each type object
 schema project units.<name>.tasks.<name>.for_each type string
 schema project units.<name>.tasks.<name>.global
 schema project units.<name>.tasks.<name>.global type boolean
-schema project units.<name>.tasks.<name>.global type object
 schema project units.<name>.tasks.<name>.if
 schema project units.<name>.tasks.<name>.if type boolean
 schema project units.<name>.tasks.<name>.if type string
@@ -3050,12 +3077,18 @@ schema project units.<name>.tasks.<name>.on.schedule[].x-* type any
 schema project units.<name>.tasks.<name>.on.watch
 schema project units.<name>.tasks.<name>.on.watch type array
 schema project units.<name>.tasks.<name>.on.watch type object
-schema project units.<name>.tasks.<name>.on.watch.<name>
-schema project units.<name>.tasks.<name>.on.watch.<name> type object
 schema project units.<name>.tasks.<name>.on.watch.batch
 schema project units.<name>.tasks.<name>.on.watch.batch type string
 schema project units.<name>.tasks.<name>.on.watch.debounce
 schema project units.<name>.tasks.<name>.on.watch.debounce type string
+schema project units.<name>.tasks.<name>.on.watch.from
+schema project units.<name>.tasks.<name>.on.watch.from type object
+schema project units.<name>.tasks.<name>.on.watch.from.uses
+schema project units.<name>.tasks.<name>.on.watch.from.uses type string
+schema project units.<name>.tasks.<name>.on.watch.from.with
+schema project units.<name>.tasks.<name>.on.watch.from.with type object
+schema project units.<name>.tasks.<name>.on.watch.from.x-*
+schema project units.<name>.tasks.<name>.on.watch.from.x-* type any
 schema project units.<name>.tasks.<name>.on.watch.if
 schema project units.<name>.tasks.<name>.on.watch.if type boolean
 schema project units.<name>.tasks.<name>.on.watch.if type string
@@ -3079,12 +3112,18 @@ schema project units.<name>.tasks.<name>.on.watch.x-*
 schema project units.<name>.tasks.<name>.on.watch.x-* type any
 schema project units.<name>.tasks.<name>.on.watch[]
 schema project units.<name>.tasks.<name>.on.watch[] type object
-schema project units.<name>.tasks.<name>.on.watch[].<name>
-schema project units.<name>.tasks.<name>.on.watch[].<name> type object
 schema project units.<name>.tasks.<name>.on.watch[].batch
 schema project units.<name>.tasks.<name>.on.watch[].batch type string
 schema project units.<name>.tasks.<name>.on.watch[].debounce
 schema project units.<name>.tasks.<name>.on.watch[].debounce type string
+schema project units.<name>.tasks.<name>.on.watch[].from
+schema project units.<name>.tasks.<name>.on.watch[].from type object
+schema project units.<name>.tasks.<name>.on.watch[].from.uses
+schema project units.<name>.tasks.<name>.on.watch[].from.uses type string
+schema project units.<name>.tasks.<name>.on.watch[].from.with
+schema project units.<name>.tasks.<name>.on.watch[].from.with type object
+schema project units.<name>.tasks.<name>.on.watch[].from.x-*
+schema project units.<name>.tasks.<name>.on.watch[].from.x-* type any
 schema project units.<name>.tasks.<name>.on.watch[].if
 schema project units.<name>.tasks.<name>.on.watch[].if type boolean
 schema project units.<name>.tasks.<name>.on.watch[].if type string
@@ -3317,8 +3356,6 @@ schema project units.<name>.tasks.<name>.steps
 schema project units.<name>.tasks.<name>.steps type array
 schema project units.<name>.tasks.<name>.steps[]
 schema project units.<name>.tasks.<name>.steps[] type object
-schema project units.<name>.tasks.<name>.steps[].<name>
-schema project units.<name>.tasks.<name>.steps[].<name> type object
 schema project units.<name>.tasks.<name>.steps[].always
 schema project units.<name>.tasks.<name>.steps[].block
 schema project units.<name>.tasks.<name>.steps[].changed_when
@@ -3478,6 +3515,8 @@ schema project units.<name>.tasks.<name>.steps[].units
 schema project units.<name>.tasks.<name>.steps[].units type array
 schema project units.<name>.tasks.<name>.steps[].units[]
 schema project units.<name>.tasks.<name>.steps[].units[] type string
+schema project units.<name>.tasks.<name>.steps[].uses
+schema project units.<name>.tasks.<name>.steps[].uses type string
 schema project units.<name>.tasks.<name>.steps[].with
 schema project units.<name>.tasks.<name>.steps[].with type object
 schema project units.<name>.tasks.<name>.steps[].x-*
@@ -3504,6 +3543,10 @@ schema project units.<name>.tasks.<name>.timeout default "6h"
 schema project units.<name>.tasks.<name>.timeout type string
 schema project units.<name>.tasks.<name>.tty
 schema project units.<name>.tasks.<name>.tty type boolean
+schema project units.<name>.tasks.<name>.uses
+schema project units.<name>.tasks.<name>.uses type string
+schema project units.<name>.tasks.<name>.with
+schema project units.<name>.tasks.<name>.with type object
 schema project units.<name>.tasks.<name>.x-*
 schema project units.<name>.tasks.<name>.x-* type any
 schema project units.<name>.timeout

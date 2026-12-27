@@ -1,7 +1,6 @@
 package model
 
 import (
-	"maps"
 	"slices"
 	"testing"
 )
@@ -21,11 +20,6 @@ func TestNames(t *testing.T) {
 		{"Hooks", Hooks, []string{"watch", "exec", "migrate"}},
 		{"Commands", Commands, []string{"init", "validate", "explain", "doctor", "list", "outputs", "stop", "mcp", "uses",
 			"unlock", "state", "runs", "run", "exec", "version", "help"}},
-		{"keywords", slices.Sorted(maps.Keys(keywords)), []string{"always", "approval", "batch", "block", "changed_when",
-			"concurrency", "continue_on_error", "debounce", "description", "dir", "env", "failed_when", "field", "for_each",
-			"force", "id", "if", "inputs", "internal", "max_parallel", "name", "needs", "on", "outputs", "pass", "paths",
-			"requires", "rescue", "retry", "run", "shell", "sops", "stdin", "steps", "stop", "stream", "sudo", "task", "timeout",
-			"tty", "unit", "units", "with", "yes"}},
 	} {
 		if !slices.Equal(l.got, l.want) {
 			t.Errorf("%s is %q; 1.0 has %q, and a name added later loses to a name of the user instead", l.name, l.got, l.want)

@@ -40,6 +40,7 @@ env AWS_REGION=us
 stdout '^default/wide: error: context changed: AWS_REGION, AWS_SESSION_TOKEN differ from the record, '
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 uses:
   wide:
@@ -62,7 +63,7 @@ units:
     pass: [AWS_PROFILE]
 tasks:
   call:
-    wide.show: {}
+    uses: wide.show
 -- plugins/wide/opstruss.plugin.yaml --
 name: wide
 env: ['*']

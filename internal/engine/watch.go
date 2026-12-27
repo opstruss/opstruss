@@ -138,9 +138,9 @@ func (f *Filter) Match(fields map[string]any, at time.Time) (bool, error) {
 	return ok, f.e.redact.Err(err)
 }
 
-// WatchSource prepares the program of a watch that runs one: one call of
-// a task, command or a task of a plugin, or the watch hook of the plugin
-// of a unit, with its inputs evaluated now, as they are each time the
+// WatchSource prepares the program of a watch that runs one: that of
+// from:, command or a task of a plugin, or the watch hook of the plugin of
+// a unit, with its inputs evaluated now, as they are each time the
 // source starts. It works in the directory of the task or the unit that
 // watches, as a step does; dir keeps the files of its env: values.
 func WatchSource(opts Options, t *Trigger, dir string) (*plugin.Program, error) {
@@ -186,15 +186,15 @@ func WatchSource(opts Options, t *Trigger, dir string) (*plugin.Program, error) 
 			Pass: slices.Sorted(maps.Keys(r.pass)), Inputs: r.plugin.inputs, PluginDir: r.plugin.dir,
 			Unit: &plugin.Unit{Address: inst.address}})
 	}
-	if len(w.Calls) != 1 {
+	if w.From == nil {
 		return nil, errors.New("a watch has exactly one source")
 	}
-	name := slices.Collect(maps.Keys(w.Calls))[0]
+	name := w.From.Uses
 	target, err := e.p.Resolve(name)
 	if err != nil {
 		return nil, err
 	}
-	in, _, err := e.callInputs(target, w.Calls[name], e.triggerScope())
+	in, _, err := e.callInputs(target, w.From.With, e.triggerScope())
 	if err != nil {
 		return nil, e.redact.Err(fmt.Errorf("%s: %w", name, err))
 	}

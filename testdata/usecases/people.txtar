@@ -122,6 +122,7 @@ esac
 echo ya29.google-test-token
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: people
 description: Onboard and offboard employees across Google Workspace, GitHub, Slack, and 1Password
 
@@ -189,12 +190,14 @@ tasks:
         block:
           - name: Exists
             id: g_find
-            google:
+            uses: google
+            with:
               url: http://127.0.0.1:18801/admin/directory/v1/users/${{ inputs.email }}
               status_code: [200, 404]
           - name: Create
             if: steps.g_find.outputs.status == 404
-            google:
+            uses: google
+            with:
               method: POST
               url: http://127.0.0.1:18801/admin/directory/v1/users
               body:
@@ -206,11 +209,13 @@ tasks:
       - name: GitHub membership
         if: inputs.github_user != ''
         block:
-          - github:
+          - uses: github
+            with:
               method: PUT                  # idempotent: aman diulang
               url: http://127.0.0.1:18801/orgs/${{ inputs.org }}/memberships/${{ inputs.github_user }}
               body: {role: member}
-          - github:
+          - uses: github
+            with:
               method: PUT
               url: http://127.0.0.1:18801/orgs/${{ inputs.org }}/teams/${{ inputs.teams[inputs.team].github_team }}/memberships/${{ inputs.github_user }}
               body: {role: member}
@@ -218,11 +223,13 @@ tasks:
         block:
           - name: Exists
             id: s_find
-            slack:
+            uses: slack
+            with:
               url: http://127.0.0.1:18801/scim/v2/Users?filter=email%20eq%20%22${{ inputs.email }}%22
           - name: Create
             if: steps.s_find.outputs.body.totalResults == 0
-            slack:
+            uses: slack
+            with:
               method: POST
               url: http://127.0.0.1:18801/scim/v2/Users
               status_code: [201]
@@ -251,7 +258,8 @@ tasks:
             github: ${{ inputs.github_user }}
             since: ${{ opstruss.time.strftime('%Y-%m-%d', 'Asia/Jakarta') }}
       - name: Tell IT
-        it-channel:
+        uses: it-channel
+        with:
           body:
             text: "Onboarding ${{ inputs.email }} (${{ inputs.team }}): Google, GitHub, Slack siap; password sementara di vault Onboarding"
 
@@ -264,18 +272,21 @@ tasks:
     steps:
       - name: Who
         id: who
-        set:                               # orang dari sebelum OpsTruss: tanpa github dan team
+        uses: set
+        with:                               # orang dari sebelum OpsTruss: tanpa github dan team
           person: "${{ kv('people', {})[?inputs.email].orValue({'github': '', 'team': ''}) }}"
       - name: Google
         id: google
         continue_on_error: true            # sistem lain tetap dicabut
         block:
-          - google:
+          - uses: google
+            with:
               method: PUT
               url: http://127.0.0.1:18801/admin/directory/v1/users/${{ inputs.email }}
               body: {suspended: true}
             retry: {attempts: 3, delay: 10ms}
-          - google:
+          - uses: google
+            with:
               method: POST
               url: http://127.0.0.1:18801/admin/directory/v1/users/${{ inputs.email }}/signOut
               status_code: [204]
@@ -285,7 +296,8 @@ tasks:
         if: steps.who.outputs.person.github != ''
         continue_on_error: true
         retry: {attempts: 3, delay: 10ms}
-        github:
+        uses: github
+        with:
           method: DELETE
           url: http://127.0.0.1:18801/orgs/${{ inputs.org }}/memberships/${{ steps.who.outputs.person.github }}
           status_code: [204, 404]          # 404: sudah keluar, tetap berhasil
@@ -294,11 +306,13 @@ tasks:
         continue_on_error: true
         block:
           - id: s_find
-            slack:
+            uses: slack
+            with:
               url: http://127.0.0.1:18801/scim/v2/Users?filter=email%20eq%20%22${{ inputs.email }}%22
             retry: {attempts: 3, delay: 10ms}
           - if: steps.s_find.outputs.body.totalResults > 0
-            slack:
+            uses: slack
+            with:
               method: DELETE               # SCIM: menonaktifkan akun dan memutus sesinya
               url: http://127.0.0.1:18801/scim/v2/Users/${{ steps.s_find.outputs.body.Resources[0].id }}
               status_code: [204]
@@ -314,11 +328,13 @@ tasks:
           email: ${{ inputs.email }}
           record: "${{ {'state': 'offboarded', 'team': steps.who.outputs.person.team, 'github': steps.who.outputs.person.github, 'since': opstruss.time.strftime('%Y-%m-%d', 'Asia/Jakarta'), 'reason': inputs.reason, 'systems': {'google': steps.google.outcome, 'github': steps.github.outcome, 'slack': steps.slack.outcome, '1password': steps.onepassword.outcome}} }}"
       - name: Tell IT
-        it-channel:
+        uses: it-channel
+        with:
           body:
             text: "Offboarding ${{ inputs.email }}: google=${{ steps.google.outcome }}, github=${{ steps.github.outcome }}, slack=${{ steps.slack.outcome }}, 1password=${{ steps.onepassword.outcome }}"
       - name: Every system done
-        assert:
+        uses: assert
+        with:
           that: "[steps.google, steps.github, steps.slack, steps.onepassword].all(s, s.outcome in ['success', 'skipped'])"
           msg: sebagian sistem gagal; ulangi offboard, task ini aman diulang
 
@@ -341,7 +357,8 @@ tasks:
             record: ${{ inputs.record }}
         outputs:
           value: {from: stdout, format: json}
-      - kv:
+      - uses: kv
+        with:
           key: people
           value: ${{ steps.merge.outputs.value }}
 
@@ -352,28 +369,34 @@ tasks:
     steps:
       - name: Offboarded
         id: gone
-        set:
+        uses: set
+        with:
           emails: "${{ kv('people', {}).filter(e, kv('people')[e].state == 'offboarded') }}"
       - name: Active Google users
         id: g
-        google:
+        uses: google
+        with:
           url: http://127.0.0.1:18801/admin/directory/v1/users?domain=${{ inputs.domain }}&query=isSuspended%3Dfalse&maxResults=500
       - name: GitHub members
         id: gh
-        github:
+        uses: github
+        with:
           url: http://127.0.0.1:18801/orgs/${{ inputs.org }}/members?per_page=100   # satu halaman; paginasi milik script atau plugin
       - name: Active Slack users
         id: s
-        slack:
+        uses: slack
+        with:
           url: http://127.0.0.1:18801/scim/v2/Users?filter=active%20eq%20true&count=1000
       - name: Leftovers
         id: left
-        set:
+        uses: set
+        with:
           google: "${{ steps.gone.outputs.emails.filter(e, e in steps.g.outputs.body.users.map(u, u.primaryEmail)) }}"
           github: "${{ steps.gone.outputs.emails.filter(e, kv('people')[e].github != '' && kv('people')[e].github in steps.gh.outputs.body.map(m, m.login)) }}"
           slack: "${{ steps.gone.outputs.emails.filter(e, e in steps.s.outputs.body.Resources.map(r, r.emails[0].value)) }}"
       - name: Alert
         if: size(steps.left.outputs.google) + size(steps.left.outputs.github) + size(steps.left.outputs.slack) > 0
-        it-channel:
+        uses: it-channel
+        with:
           body:
             text: "Akses tertinggal: google ${{ steps.left.outputs.google.join(', ') }}; github ${{ steps.left.outputs.github.join(', ') }}; slack ${{ steps.left.outputs.slack.join(', ') }}"

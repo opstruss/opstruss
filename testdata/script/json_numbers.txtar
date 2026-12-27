@@ -15,6 +15,7 @@ stdout '"value":9007199254740993'
 exec opstruss stop
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: numbers
 daemon:
   listen: 127.0.0.1:0
@@ -26,22 +27,25 @@ tasks:
         signature: bearer
         secret: fixture-token
     steps:
-      - set: {id: '${{ event.body.id }}'}
+      - uses: set
+        with: {id: '${{ event.body.id }}'}
         id: s
     outputs:
       id: {type: integer, value: '${{ steps.s.outputs.id }}'}
   heard:
     on:
       watch:
-        command: {argv: [sh, -c, 'exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'exec sleep 300']}}
     steps:
-      - set: {n: '${{ event.data.n }}'}
+      - uses: set
+        with: {n: '${{ event.data.n }}'}
         id: s
     outputs:
       n: {type: integer, value: '${{ steps.s.outputs.n }}'}
   big:
     steps:
-      - set: {n: 9007199254740993}
+      - uses: set
+        with: {n: 9007199254740993}
         id: s
     outputs:
       n: {type: integer, value: '${{ steps.s.outputs.n }}'}

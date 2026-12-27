@@ -251,8 +251,8 @@ func (d *doctor) tasks() {
 	}
 	for _, name := range slices.Sorted(maps.Keys(e.p.Secrets)) {
 		src := e.p.Secrets[name]
-		for callee := range src.Calls {
-			d.call("secret "+name, e.p, callee, src.Pass)
+		if src.Uses != "" {
+			d.call("secret "+name, e.p, src.Uses, src.Pass)
 		}
 	}
 }

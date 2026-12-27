@@ -10,13 +10,16 @@ exec opstruss total
 stdout '^  n: 1000$'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: counter
 tasks:
   inc:
-    kv:
+    uses: kv
+    with:
       key: n
       value: ${{ kv('n', 0) + 1 }}
       expect: ${{ kv('n') }}
     retry: {attempts: 200, delay: 1ms}
   total:
-    set: {n: "${{ kv('n') }}"}
+    uses: set
+    with: {n: "${{ kv('n') }}"}

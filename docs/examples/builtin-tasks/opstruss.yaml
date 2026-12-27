@@ -1,23 +1,28 @@
-opstruss: "0.1"
+opstruss: "0.2"
 name: report
 tasks:
   report:
     description: Count the runs and write a report
     steps:
       - id: count
-        kv:
+        uses: kv
+        with:
           key: runs
           value: ${{ kv('runs', 0) + 1 }}
           expect: ${{ kv('runs') }}
         retry: {attempts: 3}
-      - write:
+      - uses: write
+        with:
           path: report.json
           content: {runs: "${{ steps.count.outputs.value }}"}
           format: json
       - id: report
-        read: {path: report.json, format: json}
-      - assert:
+        uses: read
+        with: {path: report.json, format: json}
+      - uses: assert
+        with:
           that: steps.report.outputs.content.runs == steps.count.outputs.value
           msg: the report holds the count
-      - log:
+      - uses: log
+        with:
           msg: run ${{ steps.count.outputs.value }}

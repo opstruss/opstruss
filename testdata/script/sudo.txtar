@@ -44,6 +44,7 @@ stdout 'default/root \| down user=root'
 grep -count=1 '__sudo$' home/.fakesudo/log
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: sudo
 units:
   root:
@@ -63,7 +64,8 @@ tasks:
         sudo: false
       - block:
           - run: 'echo "three user=$USER"'
-      - command:
+      - uses: command
+        with:
           script: 'echo "four user=$USER"'
   fails:
     run: exit 3

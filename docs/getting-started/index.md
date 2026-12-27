@@ -29,7 +29,7 @@ with the YAML language server completes and checks it
 
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 ```
 
@@ -53,7 +53,7 @@ and add the unit under a new key `units:` of `opstruss.yaml`:
 ::: details opstruss.yaml so far
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 units:
   site:
@@ -142,7 +142,7 @@ Add a unit that reads the outputs of the other two:
 ::: details opstruss.yaml so far
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 uses:
   ops: github.com/opstruss/catalog@v0.1

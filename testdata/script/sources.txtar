@@ -69,6 +69,7 @@ stderr 'cannot fetch pinned commit'
 cmp opstruss.lock pinned.lock
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: sources
 uses:
   demo: github.com/opstruss/catalog/demo@v1
@@ -88,8 +89,10 @@ tasks:
   root-task:
     inputs:
       message: {type: string, required: true}
-    demo.echo: {message: '${{ inputs.message }}'}
+    uses: demo.echo
+    with: {message: '${{ inputs.message }}'}
 -- full.yaml --
+opstruss: "0.2"
 name: sources
 uses:
   demo: github.com/opstruss/catalog/demo@v1
@@ -97,7 +100,8 @@ tasks:
   root-task:
     inputs:
       message: {type: string, required: true}
-    demo.echo: {message: '${{ inputs.message }}'}
+    uses: demo.echo
+    with: {message: '${{ inputs.message }}'}
 -- beta.yaml --
 units:
   extra:
@@ -138,6 +142,7 @@ destroy) echo "destroy-v2 $INPUT_NAME" ;;
 task) echo "task-v2 $INPUT_MESSAGE" ;;
 esac
 -- repo/demo/components/site/opstruss.yaml --
+opstruss: "0.2"
 include: [../common.yaml]
 uses:
   parent: ../..
@@ -147,7 +152,8 @@ units:
     destroy: [echo, component-destroy-v1]
 tasks:
   remote-task:
-    parent.echo: {message: component}
+    uses: parent.echo
+    with: {message: component}
 -- repo/demo/components/common.yaml --
 locals:
   included: true

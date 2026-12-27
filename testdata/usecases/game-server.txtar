@@ -173,6 +173,7 @@ restore)
 esac
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: mc
 description: A Minecraft server that starts from Discord and stops when empty
 
@@ -235,7 +236,8 @@ tasks:
         stream: stdout
         if: event.line.matches('(joined|left) the game')
         batch: 1s
-    announce:
+    uses: announce
+    with:
       body:
         content: '${{ event.lines.map(l, l.split("]: ")[1]).join("\n") }}'
 
@@ -244,9 +246,11 @@ tasks:
     internal: true
     on:
       watch:
-        discord.interactions:              # listener plugin: Ed25519, jawaban defer dalam 3 detik
-          listen: 127.0.0.1:7900
-          public_key: ${{ inputs.discord_public_key }}
+        from:
+          uses: discord.interactions
+          with:              # listener plugin: Ed25519, jawaban defer dalam 3 detik
+            listen: 127.0.0.1:7900
+            public_key: ${{ inputs.discord_public_key }}
     concurrency: queue
     steps:
       - name: Command
@@ -258,7 +262,8 @@ tasks:
             units: [mc]
           - name: Not an admin
             if: event.data.command == 'restart' && !event.data.user.roles.exists(r, r in inputs.admins)
-            assert:
+            uses: assert
+            with:
               that: false
               msg: hanya admin yang boleh restart
           - name: Restart
@@ -275,7 +280,8 @@ tasks:
               text: {from: stdout}
         always:
           - name: Reply
-            discord.followup:
+            uses: discord.followup
+            with:
               application_id: ${{ event.data.application_id }}
               token: ${{ event.data.token }}
               content: "${{ steps.cmd.outcome != 'success' ? 'gagal, lihat log server' : (event.data.command == 'online' ? steps.list.outputs.text : event.data.command + ': selesai') }}"
@@ -301,14 +307,17 @@ tasks:
       - name: Count
         id: count
         if: steps.list.outcome == 'success'
-        set:
+        uses: set
+        with:
           n: ${{ int(steps.list.outputs.text.split(' ')[2]) }}   # "There are 0 of a max of 20 players online"
       - name: Someone is playing
         if: steps.count.outcome == 'success' && steps.count.outputs.n > 0
-        kv: {key: mc.empty_since, value: null}
+        uses: kv
+        with: {key: mc.empty_since, value: null}
       - name: Empty from now
         if: "steps.count.outcome == 'success' && steps.count.outputs.n == 0 && kv('mc.empty_since') == null"
-        kv:
+        uses: kv
+        with:
           key: mc.empty_since
           value: ${{ string(opstruss.time) }}
       - name: Stop when empty long enough
@@ -316,8 +325,10 @@ tasks:
         block:
           - task: destroy
             units: [mc]
-          - kv: {key: mc.empty_since, value: null}
-          - announce:
+          - uses: kv
+            with: {key: mc.empty_since, value: null}
+          - uses: announce
+            with:
               body:
                 content: "Server dimatikan: kosong ${{ inputs.idle_minutes }} menit. Ketik /mc start untuk main lagi."
 
@@ -339,7 +350,8 @@ tasks:
             run: [mcrcon, save-off, "save-all flush"]
             env: *rcon
           - name: Snapshot to B2
-            restic.backup:
+            uses: restic.backup
+            with:
               repository: b2:acme-mc:world
               password: ${{ secrets.restic_password }}
               credentials: ${{ secrets.b2 }}

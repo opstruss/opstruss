@@ -1,7 +1,8 @@
 # Built-in tasks
 
 Built-in tasks come with the binary. A step or a task calls one by its
-short name, `http: {…}`, or its full name, `opstruss.http: {…}`.
+short name, `uses: http`, or its full name, `uses: opstruss.http`, and
+gives its inputs in `with:`.
 
 | Task | What it does | Main inputs | Outputs |
 |---|---|---|---|
@@ -30,7 +31,7 @@ $ opstruss report
 
 ## command
 
-`run:` is the short form of `command:`: a string is `script`, a list is
+`run:` is the short form of `uses: command`: a string is `script`, a list is
 `argv`. Exactly one of them is written.
 
 - A script runs with `sh -e`, or `bash --noprofile --norc -eo pipefail`

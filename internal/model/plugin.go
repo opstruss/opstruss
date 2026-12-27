@@ -23,7 +23,7 @@ func readPlugin(projectDir, dir string, b *bound, src *sources.Session) (*Plugin
 	if err != nil {
 		return nil, nil, err
 	}
-	doc, probs, err := readDocument(projectDir, rel, schema.Plugin, "", src)
+	doc, probs, err := readDocument(projectDir, rel, schema.Plugin, src)
 	var pp Problems
 	if errors.As(err, &pp) {
 		probs, err = pp, nil

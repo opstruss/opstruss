@@ -118,7 +118,7 @@ func Triggers(opts Options) ([]*Trigger, string, error) {
 						return nil, "", e.redact.Err(fmt.Errorf("task %s: watch: paths: %w", name, err))
 					}
 				}
-				t.Key = keyOf(name, t.Unit, t.Stream, t.Dir, expr.JSON(t.Paths), expr.JSON(w.Calls))
+				t.Key = keyOf(name, t.Unit, t.Stream, t.Dir, expr.JSON(t.Paths), expr.JSON(w.From))
 			}
 			if t.Kind == "watch" || t.Kind == "after" {
 				later = append(later, t)
@@ -162,8 +162,8 @@ func triggersOf(p *model.Project, name string) ([]*Trigger, error) {
 	}
 	for i, w := range on.Watch {
 		t := &Trigger{Task: name, Kind: "watch", Index: i, Unit: w.Unit, Stream: cmp.Or(w.Stream, "both"), Paths: slices.Clone(w.Paths),
-			Dir: p.DirOf("tasks." + name), Call: len(w.Calls) > 0}
-		t.Key = keyOf(name, t.Unit, t.Stream, t.Dir, expr.JSON(t.Paths), expr.JSON(w.Calls))
+			Dir: p.DirOf("tasks." + name), Call: w.From != nil}
+		t.Key = keyOf(name, t.Unit, t.Stream, t.Dir, expr.JSON(t.Paths), expr.JSON(w.From))
 		for _, d := range []struct {
 			text string
 			to   *time.Duration

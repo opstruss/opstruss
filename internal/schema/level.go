@@ -12,7 +12,7 @@ import (
 )
 
 // Newest is the newest level of opstruss: that this OpsTruss reads.
-const Newest = "0.1"
+const Newest = "0.2"
 
 // Oldest is the level of a file without opstruss:.
 const Oldest = "0.1"

@@ -69,15 +69,14 @@ func (e *engine) secretFrom(name string, locals map[string]any) (any, error) {
 			return nil, errors.New("its program did not succeed")
 		}
 		return r.outputs["value"], nil
-	}
-	for callee, args := range src.Calls {
+	case src.Uses != "":
 		r := e.callByName(e.ctx, progSpec{label: "secrets." + name, base: dir, env: src.Env, pass: src.Pass, secret: true},
-			callee, args, s)
+			src.Uses, src.With, s)
 		switch {
 		case r.outcome != success:
-			return nil, fmt.Errorf("%s did not succeed", callee)
+			return nil, fmt.Errorf("%s did not succeed", src.Uses)
 		case r.outputs["value"] == nil:
-			return nil, fmt.Errorf("%s gave no value", callee)
+			return nil, fmt.Errorf("%s gave no value", src.Uses)
 		}
 		return r.outputs["value"], nil
 	}

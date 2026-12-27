@@ -89,8 +89,8 @@ text differs; `destroy` removes it.
 - A plugin with `backend:` keeps the state of stacks elsewhere, as `s3`
   does; its program speaks the [backend protocol](../reference/backend-protocol)
   rather than running tasks.
-- Any other name is a task of the plugin, which a step calls as
-  `note.<task>: {…}` and a unit uses as `uses: note.<task>`.
+- Any other name is a task of the plugin, which a step calls and a unit
+  uses as `uses: note.<task>`.
 - `plan`, `up`, and `destroy` run only for a unit, under its lock, so a
   step cannot call them; a step runs `task: up` with `units:` instead.
 - `stop:` and `tty:` on a task are its defaults. The unit that uses it or

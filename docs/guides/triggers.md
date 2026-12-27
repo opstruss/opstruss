@@ -11,7 +11,7 @@ stack runs those triggers.
 | `schedule` | At the times of a cron expression, in the time zone of the machine unless `timezone` names another; with `persistent: true`, once for what was missed while the daemon was down |
 | `every` | At an interval, such as `5m` |
 | `webhook` | On an HTTP request to the daemon whose signature checks out |
-| `watch` | On changes of the files that `paths` matches, such as `src/**` (a directory alone matches no file in it), on lines of a service (`unit:`), or on lines of a program |
+| `watch` | On changes of the files that `paths` matches, such as `src/**` (a directory alone matches no file in it), on lines of a service (`unit:`), or on lines of a program (`from:`) |
 | `after` | After a run of another task or command ends, by its `outcome`, also after `opstruss init` |
 
 `after` runs where the run it follows ran: the command line runs the
@@ -35,7 +35,8 @@ tasks:
   notify:
     on:
       after: {task: destroy, outcome: any}
-    http:
+    uses: http
+    with:
       method: POST
       url: ${{ secrets.webhook_url }}
       body: ${{ event }}
@@ -64,7 +65,7 @@ Every run has `event.time`, when it was due or its event came, and
 | `webhook` | `method`, `path`, `headers` (lowercase names), `query`, and `body`, parsed when it is JSON |
 | `watch` of a service (`unit:`) | `unit`, `stream`, and `line`; with `batch` or `debounce`, `lines`, `count`, and `truncated` instead of `line` |
 | `watch` of `paths` | `paths`, each `{path, op}` with `op` `create`, `write`, `remove`, or `rename`, and `count`; with `batch` or `debounce`, also `truncated` |
-| `watch` of a program | `line`, and `data` when the line is JSON |
+| `watch` of a program (`from:`) | `line`, and `data` when the line is JSON |
 | `after` | `task`, `unit`, `outcome`, and `outputs` of the run it follows: the value of each output, and none of a sensitive one or of a task with `for_each` ([tasks](./tasks#for-each-item)); `run`, the id of that run, as `opstruss runs <run>` takes it; `stack`, the stack of that run, empty for one of the global units. After `init`, `task`, `outcome`, and `stack` only |
 
 `validate` refuses a field that no trigger of the task gives, such as

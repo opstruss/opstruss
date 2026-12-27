@@ -8,7 +8,7 @@ reads and locks the same records, so a unit that one made, another finds.
 ## A backend for the project
 
 ```yaml
-opstruss: "0.1"
+opstruss: "0.2"
 name: platform
 
 uses:

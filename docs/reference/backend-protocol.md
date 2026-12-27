@@ -8,7 +8,7 @@ rely on.
 
 ```yaml
 # opstruss.plugin.yaml
-opstruss: "0.1"
+opstruss: "0.2"
 name: s3
 requires: [aws, jq]
 inputs:

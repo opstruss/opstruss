@@ -98,7 +98,7 @@ units:
     global: true
     run: echo tools
 -- globaltask.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 stacks:
   prod:
@@ -112,7 +112,8 @@ tasks:
   remember:
     global: true
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- globalinput.yaml --
 opstruss: "0.1"
 name: shop

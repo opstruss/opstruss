@@ -116,7 +116,9 @@ units:
 -- meta.json --
 {"version": 1, "project": "renamed"}
 -- claim/opstruss.yaml --
+opstruss: "0.2"
 name: billing
 tasks:
   claim:
-    kv: {key: charge.inv-7, value: started, expect: null}
+    uses: kv
+    with: {key: charge.inv-7, value: started, expect: null}

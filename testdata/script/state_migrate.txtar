@@ -221,7 +221,7 @@ stderr 'this checkout keeps the state of stack default in fake:.*/p2 through \.\
 ! exists $WORK/p9/default
 
 -- one/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 units:
   web:
@@ -231,9 +231,10 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- fake.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -244,7 +245,8 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- fake2.yaml --
 opstruss: "0.1"
 name: shop

@@ -123,6 +123,7 @@ grep -q "dump of app" "$3"
 echo 12
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: backup
 description: Nightly backups of the app database and uploads
 
@@ -191,27 +192,32 @@ tasks:
           attempts: 3
           delay: 10ms
           backoff: 2
-        restic.backup:
+        uses: restic.backup
+        with:
           repository: ${{ each.value }}
           password: ${{ secrets.restic_password }}
           credentials: ${{ secrets.backends[each.key] }}   # rujukan statis, value-nya yang diindeks
           paths: ["${{ steps.dump.outputs.path }}", /srv/uploads]
           tags: [nightly]
       - name: Report
-        telegram:
+        uses: telegram
+        with:
           body:
             chat_id: ${{ inputs.chat }}
             text: "backup ${{ opstruss.host }}: ${{ steps.push.transformList(k, v, k + '=' + v.outcome).join(', ') }}"
       - name: Every destination succeeded
-        assert:
+        uses: assert
+        with:
           that: steps.push.all(k, v, v.outcome == 'success')
           msg: some backup destinations failed
       - name: Remember the last good backup
-        kv:
+        uses: kv
+        with:
           key: backup.last_ok
           value: ${{ string(opstruss.time) }}
       - name: Allow the next stale alert
-        kv:
+        uses: kv
+        with:
           key: backup.stale_alerted
           value: null
 
@@ -222,7 +228,8 @@ tasks:
       after:
         task: nightly
         outcome: failure
-    telegram:
+    uses: telegram
+    with:
       body:
         chat_id: ${{ inputs.chat }}
         text: "backup ${{ opstruss.host }} gagal; lihat record run terakhir task nightly"
@@ -237,11 +244,13 @@ tasks:
       - name: Alert once per day
         if: kv('backup.stale_alerted') == null
         block:
-          - telegram:
+          - uses: telegram
+            with:
               body:
                 chat_id: ${{ inputs.chat }}
                 text: "backup ${{ opstruss.host }}: tidak ada backup berhasil sejak ${{ kv('backup.last_ok', 'awal') }}"
-          - kv:
+          - uses: kv
+            with:
               key: backup.stale_alerted
               value: true
               ttl: 24h
@@ -258,7 +267,8 @@ tasks:
         id: forget
         for_each: ${{ inputs.destinations }}
         continue_on_error: true
-        restic.forget:
+        uses: restic.forget
+        with:
           repository: ${{ each.value }}
           password: ${{ secrets.restic_password }}
           credentials: ${{ secrets.backends[each.key] }}
@@ -274,7 +284,8 @@ tasks:
     steps:
       - name: Restore from B2
         id: restore
-        restic-b2.restore:                 # repository, password, credentials dari alias
+        uses: restic-b2.restore
+        with:                 # repository, password, credentials dari alias
           include: [backups/app/app.dump]
       - name: Restore into a scratch database
         id: check
@@ -288,7 +299,8 @@ tasks:
           tables:
             type: integer
       - name: Report
-        telegram:
+        uses: telegram
+        with:
           body:
             chat_id: ${{ inputs.chat }}
             text: "uji restore ${{ opstruss.host }}: ${{ steps.check.outputs.tables }} table terbaca"

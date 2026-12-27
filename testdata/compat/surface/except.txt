@@ -1,0 +1,36 @@
+# Lines of a frozen copy that this version no longer has, each with the
+# reason above it.
+
+# 0.2 writes the call of a task as uses: and with:, in from: of a watch,
+# rather than as a key that names the task, so each other key is refused.
+schema plugin tasks.<name>.<name>
+schema plugin tasks.<name>.<name> type object
+schema plugin tasks.<name>.global type object
+schema plugin tasks.<name>.on.watch.<name>
+schema plugin tasks.<name>.on.watch.<name> type object
+schema plugin tasks.<name>.on.watch[].<name>
+schema plugin tasks.<name>.on.watch[].<name> type object
+schema plugin tasks.<name>.steps[].<name>
+schema plugin tasks.<name>.steps[].<name> type object
+schema project secrets.<name>.<name>
+schema project secrets.<name>.<name> type object
+schema project stacks.<name>.secrets.<name>.<name>
+schema project stacks.<name>.secrets.<name>.<name> type object
+schema project tasks.<name>.<name>
+schema project tasks.<name>.<name> type object
+schema project tasks.<name>.global type object
+schema project tasks.<name>.on.watch.<name>
+schema project tasks.<name>.on.watch.<name> type object
+schema project tasks.<name>.on.watch[].<name>
+schema project tasks.<name>.on.watch[].<name> type object
+schema project tasks.<name>.steps[].<name>
+schema project tasks.<name>.steps[].<name> type object
+schema project units.<name>.tasks.<name>.<name>
+schema project units.<name>.tasks.<name>.<name> type object
+schema project units.<name>.tasks.<name>.global type object
+schema project units.<name>.tasks.<name>.on.watch.<name>
+schema project units.<name>.tasks.<name>.on.watch.<name> type object
+schema project units.<name>.tasks.<name>.on.watch[].<name>
+schema project units.<name>.tasks.<name>.on.watch[].<name> type object
+schema project units.<name>.tasks.<name>.steps[].<name>
+schema project units.<name>.tasks.<name>.steps[].<name> type object

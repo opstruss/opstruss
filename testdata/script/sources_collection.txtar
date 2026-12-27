@@ -52,7 +52,7 @@ stderr 'uses.nope: ops has no package nope'
 stderr 'units.three.uses: names of three parts or more are reserved; to use a task of a package of ops, declare the package in uses:, as tool: ops.tool, and use tool.box'
 stderr 'units.tasks.uses: plugin ops.tool has no up, so a unit uses one of its tasks: name it in uses:, as <name>: ops.tool, then uses: <name>.<task>'
 stderr 'units.whole.uses: ops is a catalog, as it has no opstruss.plugin.yaml or opstruss.yaml; a unit uses one of its packages, as uses: ops.<package>'
-stderr 'tasks.call.steps\[0\].ops.tool: ops is a catalog, whose packages units use; to call a task of ops.tool, name it in uses:, as <name>: ops.tool, and call <name>.<task>'
+stderr 'tasks.call.steps\[0\].uses: ops is a catalog, whose packages units use; to call a task of ops.tool, name it in uses:, as <name>: ops.tool, and call <name>.<task>'
 
 # A remote directory is named by its source, not by the cache.
 cp opstruss.yaml.orig opstruss.yaml
@@ -64,6 +64,7 @@ stderr 'units.plain.uses: ops has no package plain; github.com/opstruss/catalog@
 ! stderr 'cache'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: collection
 uses:
   ops:
@@ -91,7 +92,7 @@ units:
 tasks:
   hello:
     steps:
-      - tool.say: {}
+      - uses: tool.say
 -- opstruss.yaml.orig --
 name: collection
 uses:
@@ -109,6 +110,7 @@ units:
   plain:
     uses: github.com/opstruss/catalog/plain@v1
 -- bad.yaml --
+opstruss: "0.2"
 name: collection
 uses:
   ops: github.com/opstruss/catalog@v1
@@ -127,7 +129,7 @@ units:
 tasks:
   call:
     steps:
-      - ops.tool: {}
+      - uses: ops.tool
 -- only/p/opstruss.plugin.yaml --
 name: p
 tasks:

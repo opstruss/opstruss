@@ -9,7 +9,7 @@ cd $WORK/project
 exec opstruss validate
 stdout '^valid$'
 stderr -count=1 'withdrawn v1 series'
-stderr 'opstruss.yaml:1:1: opstruss: 1.1 is a level of the withdrawn v1 series, read as 0.1; write opstruss: "0.1"$'
+stderr 'opstruss.yaml:1:1: opstruss: 1.1 is a level of the withdrawn v1 series, read as 0.1; write opstruss: "0.2"$'
 exec opstruss up --global --yes
 stdout 'global tools'
 exec opstruss plan --json
@@ -44,7 +44,7 @@ stdout '^valid$'
 mkdir $WORK/new
 cd $WORK/new
 exec opstruss init
-grep '^opstruss: "0.1"$' opstruss.yaml
+grep '^opstruss: "0.2"$' opstruss.yaml
 
 -- project/opstruss.yaml --
 opstruss: "1.1"

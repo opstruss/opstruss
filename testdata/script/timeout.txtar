@@ -27,6 +27,7 @@ exec opstruss plan timed
 stdout '^default/timed: will run'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 units:
   timed:
@@ -39,22 +40,27 @@ tasks:
     stop: {signal: SIGTERM, grace: 2s}
     steps:
       - run: trap 'exit 0' TERM; while :; do sleep 0.01; done
-      - write: {path: continued, content: x}
+      - uses: write
+        with: {path: continued, content: x}
   onward:
     timeout: 300ms
     stop: {signal: SIGTERM, grace: 2s}
     steps:
       - run: trap 'exit 0' TERM; while :; do sleep 0.01; done
         continue_on_error: true
-      - write: {path: continued, content: x}
+      - uses: write
+        with: {path: continued, content: x}
   guarded:
     stop: {signal: SIGTERM, grace: 2s}
     steps:
       - block:
           - run: trap 'exit 0' TERM; while :; do sleep 0.01; done
             timeout: 300ms
-          - write: {path: continued, content: x}
+          - uses: write
+            with: {path: continued, content: x}
         rescue:
-          - write: {path: rescued, content: x}
+          - uses: write
+            with: {path: rescued, content: x}
         always:
-          - write: {path: always, content: x}
+          - uses: write
+            with: {path: always, content: x}

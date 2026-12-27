@@ -1,4 +1,4 @@
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 stacks:
   prod: {}

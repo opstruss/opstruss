@@ -44,14 +44,16 @@ it the input through its `env:`, such as `VERSION: ${{ inputs.version }}`.
 
 ## Steps
 
-- `run` runs a program, `task` a task of the project or a task of
-  units, such as `up`, `destroy`, `status`, and `logs`, and a key such as
-  `http:` or `kv:` a [built-in task](../reference/builtin-tasks). With
-  `units:`, `task` runs the task of those units, also one that a task of
-  the project of the same name hides at the command line.
+- `run` runs a program. `uses` calls a
+  [built-in task](../reference/builtin-tasks), such as `http` or `kv`, or
+  a task of a plugin, as `<name in uses:>.<task>`. `task` calls a task of
+  the project, or a task of units, such as `up`, `destroy`, `status`, and
+  `logs`. `with` gives the inputs of either.
+- With `units:`, `task` runs the task of those units, also one that a task
+  of the project of the same name hides at the command line.
 - `id` names a step, whose outputs a later step reads as
-  `steps.<id>.outputs.<name>`. A task of one call, such as `http:`, gives
-  the outputs of that call, and a task of units gives its outputs per
+  `steps.<id>.outputs.<name>`. A task of one call, such as `uses: http`,
+  gives the outputs of that call, and a task of units gives its outputs per
   unit, as `steps.<id>.units['<address>'].outputs.<name>`.
 - `if` skips a step, `retry` runs it again, `timeout` stops it, and
   `continue_on_error` goes on after it fails. A step that a timeout stops

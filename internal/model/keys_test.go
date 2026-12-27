@@ -101,10 +101,10 @@ tasks:
     run: [x]
 `})
 	got := problems(t, dir, "prod")
-	contains(t, got, "secrets.db.sopz: sopz is not a source of a secret: sops, env, run, or a call of a task of a plugin, which takes a map; did you mean sops?")
-	contains(t, got, "secrets.token.evn: evn is not a source of a secret: sops, env, run, or a call of a task of a plugin, which takes a map; did you mean env?")
-	contains(t, got, "secrets.other.vualt: vualt is not a source of a secret: sops, env, run, or a call of a task of a plugin, which takes a map")
-	contains(t, got, "stacks.prod.secrets.db.sop: sop is not a source of a secret")
+	contains(t, got, "secrets.db.sopz: unknown key; did you mean sops?")
+	contains(t, got, "secrets.token.evn: unknown key; did you mean env?")
+	contains(t, got, "secrets.other.vualt: unknown key")
+	contains(t, got, "stacks.prod.secrets.db.sop: unknown key; did you mean sops?")
 	contains(t, got, "tasks.secrets.inputs.x: expected object")
 	for _, p := range got {
 		if strings.Contains(p, "vualt") && strings.Contains(p, "did you mean") {

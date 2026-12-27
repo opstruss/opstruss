@@ -413,7 +413,7 @@ func summary(t *model.Task) string {
 		}
 		text = "steps: " + strings.Join(names, ", ")
 	default:
-		text = strings.Join(slices.Sorted(maps.Keys(t.Calls)), ", ")
+		text = t.Uses
 	}
 	if r := []rune(text); len(r) > 50 {
 		text = string(r[:49]) + "…"

@@ -33,6 +33,7 @@ tasks:
   sleep:
     run: [sleep, "30"]
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 uses:
   p: ./plugins/p
@@ -51,7 +52,7 @@ tasks:
       - id: stage
         block:
           - run: echo "$OPSTRUSS_RUN" > id-by-wait; touch started-by-wait
-          - {id: inner, wait: {duration: 30s}}
+          - {id: inner, uses: wait, with: {duration: 30s}}
         always:
           - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
             run: echo "$O" > out-by-wait
@@ -60,7 +61,7 @@ tasks:
       - id: stage
         block:
           - run: echo "$OPSTRUSS_RUN" > id-by-plugin; touch started-by-plugin
-          - {id: inner, p.sleep: {}}
+          - {id: inner, uses: p.sleep}
         always:
           - env: {O: "${{ steps.stage.outcome }} ${{ steps.inner.outcome }}"}
             run: echo "$O" > out-by-plugin
