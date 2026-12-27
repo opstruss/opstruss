@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Upgrade notes
 
 - The v1 series is withdrawn, and OpsTruss continues at 0.x, where a minor release may change files, commands, and contracts. Write `opstruss: "0.1"` in each file: `"1.0"` and `"1.1"` read as 0.1, with a warning in the files of the project ([#42](https://github.com/opstruss/opstruss/pull/42)).
@@ -67,5 +69,6 @@ The first release of OpsTruss: one binary that runs any tool as the units and ta
 - `sudo: true` runs a program as root through sudo, asking for the password at most once a run; plugins and components from git ask for it, and only the files of the project allow it.
 - Release builds for Linux and macOS on amd64 and arm64, with checksums, SBOMs, and build provenance, and a script that installs them; documentation at opstruss.github.io.
 
-[Unreleased]: https://github.com/opstruss/opstruss/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/opstruss/opstruss/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/opstruss/opstruss/compare/v1.0.0...v0.1.0
 [1.0.0]: https://github.com/opstruss/opstruss/releases/tag/v1.0.0
