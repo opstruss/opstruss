@@ -32,6 +32,16 @@ cp current.yaml ops/opstruss.catalog.yaml
 exec opstruss validate
 stdout '^valid$'
 
+# a level that comes through a merge key or an alias is refused in each
+# file that has one, since it is read before either
+cd $WORK/merged
+! exec opstruss validate
+stderr '^ops/opstruss.catalog.yaml:1:6: opstruss: write opstruss: at the top of the file itself, as opstruss: "0.2", not through a merge key or an alias: it is read before the rest of the file$'
+cp $WORK/catalog/current.yaml ops/opstruss.catalog.yaml
+! exec opstruss validate
+stderr '^comp/opstruss.yaml:1:6: opstruss: write opstruss: at the top'
+stderr '^ops/hello/opstruss.plugin.yaml:2:1: opstruss: write opstruss: at the top'
+
 cd $WORK/lock
 ! exec opstruss validate
 stderr '^opstruss: opstruss.lock has version 2, written by a newer OpsTruss; this one reads up to 1: upgrade OpsTruss$'
@@ -92,6 +102,28 @@ requires: [jq]
 opstruss: "0.1"
 shared: []
 -- catalog/ops/hello/opstruss.plugin.yaml --
+name: hello
+tasks:
+  up:
+    run: [echo, up]
+-- merged/opstruss.yaml --
+name: app
+uses:
+  ops: ./ops
+units:
+  h:
+    uses: ops.hello
+  c:
+    uses: ./comp
+-- merged/comp/opstruss.yaml --
+<<: {opstruss: "9.9"}
+name: comp
+-- merged/ops/opstruss.catalog.yaml --
+<<: {opstruss: "9.9"}
+shared: []
+-- merged/ops/hello/opstruss.plugin.yaml --
+x-level: &level "1.99"
+opstruss: *level
 name: hello
 tasks:
   up:

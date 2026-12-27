@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 - Each file that writes one of these needs `opstruss: "0.2"`, and `validate` names what to write for each old form.
 - Move to `github.com/opstruss/catalog@v0.2` together with this version: 7 of its plugins at `v0.1`, such as `tofu`, `terraform`, and `compose`, ask with `env:`, which this version refuses, and those at `v0.2` need OpsTruss 0.2. `opstruss uses update` does not leave `v0.1`; write the new ref in `uses:`.
 - A unit that uses a task of the project runs once more when you rewrite a call, or an input that reads a variable, in that task, since the digest of the unit holds the task as written, and so does a unit whose plugin changes its manifest. The move of a secret or of an input of the project to `from_env:` runs no unit again.
+- `opstruss:` is written in its file as text: one that a YAML merge key or an alias gives is refused, since it went unchecked, and a file for a later OpsTruss read as if it were for this one. Merge keys and aliases stay for everything else.
 - `opstruss runs rerun` refuses a run that a `watch` of a program made before you rewrite it, as after any other change to that trigger.
 
 ### Changed

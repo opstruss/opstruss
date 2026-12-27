@@ -410,6 +410,18 @@ func TestRules(t *testing.T) {
 		{"name: app\nopstruss: \"1.1\"\nunits:\n  a:\n    global: true\n    run: [x]\n", ""},
 		{"name: app\nopstruss: \"0.3\"\n", "opstruss: this file is for OpsTruss 0.3 or newer; this OpsTruss reads files up to 0.2: upgrade OpsTruss"},
 		{"name: app\nopstruss: \"1.2\"\n", "opstruss: this file is for OpsTruss 1.2 or newer; this OpsTruss reads files up to 0.2: upgrade OpsTruss"},
+		// The level is read before a merge key or an alias, also one that
+		// this version reads.
+		{"name: app\n<<: {opstruss: \"9.9\"}\n", "opstruss.yaml:2:6: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l {opstruss: \"0.2\"}\n<<: *l\n", "opstruss.yaml:2:10: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l {opstruss: \"0.2\"}\n<<: [{x-a: 1}, *l]\n", "opstruss.yaml:2:10: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l {opstruss: \"0.2\"}\nx-m: &m {<<: *l}\n<<: *m\n", "opstruss.yaml:2:10: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l \"1.99\"\nopstruss: *l\nlater: 1\n", "opstruss.yaml:3:1: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l opstruss\n*l : \"9.9\"\n", "opstruss.yaml:3:1: opstruss: write opstruss: at the top of the file itself, as opstruss: \"0.2\", not through a merge key or an alias: it is read before the rest of the file"},
+		{"name: app\nx-l: &l {opstruss: \"9.9\", name: b}\nopstruss: &v \"0.2\"\n<<: *l\n", ""},
+		{"x-n: &n {name: app}\nx-d: &d a unit\n<<: *n\nunits:\n  a: {run: [x], description: *d}\n", ""},
+		{"name: app\nx-l: &l {<<: *l}\n<<: *l\n", "anchor 'l' value contains itself"},
+		{"name: app\nopstruss: 0.2\n", "opstruss.yaml:2:1: opstruss: expected string, got number"},
 	}
 	for _, tt := range tests {
 		dir := write(t, map[string]string{"opstruss.yaml": tt.yaml})
