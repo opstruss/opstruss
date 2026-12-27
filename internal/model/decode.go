@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"reflect"
-	"strings"
 )
 
 // decodeValue decodes a validated document into v. Numbers stay exact
@@ -103,18 +102,6 @@ func numbers(v any) any {
 		}
 	}
 	return v
-}
-
-// jsonKeys returns the keys that a struct type decodes.
-func jsonKeys(t reflect.Type) map[string]bool {
-	keys := map[string]bool{}
-	for i := range t.NumField() {
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
-		if name != "" && name != "-" {
-			keys[name] = true
-		}
-	}
-	return keys
 }
 
 // assertConditions writes each condition of assert.that in with, when uses
@@ -324,24 +311,4 @@ func (s *Step) UnmarshalJSON(b []byte) error {
 	err := decodeJSON(b, (*plain)(s))
 	assertConditions(s.Uses, s.With)
 	return err
-}
-
-// UnmarshalJSON reads env as the name of a variable for an env source, and
-// as variables for the program of a run source.
-func (s *Secret) UnmarshalJSON(b []byte) error {
-	var raw map[string]json.RawMessage
-	if err := decodeJSON(b, &raw); err != nil {
-		return err
-	}
-	if env, ok := raw["env"]; ok {
-		if isString(env) {
-			if err := json.Unmarshal(env, &s.EnvName); err != nil {
-				return err
-			}
-		} else if err := decodeJSON(env, &s.Env); err != nil {
-			return err
-		}
-	}
-	type plain Secret
-	return decodeJSON(b, (*plain)(s))
 }

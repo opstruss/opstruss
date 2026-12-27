@@ -30,7 +30,7 @@ features:
 opstruss: "0.2"
 name: shop
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
 units:
   infra:
     uses: ops.tofu

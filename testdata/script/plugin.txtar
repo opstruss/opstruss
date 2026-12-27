@@ -42,7 +42,7 @@ tasks:
 opstruss: "0.2"
 name: greet
 requires: [sh]
-env: [GREET_TOKEN, OTHER]
+pass: [GREET_TOKEN, OTHER]
 inputs:
   who: {type: string, required: true}
 tasks:

@@ -417,10 +417,10 @@ units:
 -- stray.json --
 {"version": 1, "id": "1b2e91d0", "address": "default/stray"}
 -- sec/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 secrets:
-  token: {env: FAKE_TOKEN}
+  token: {from_env: FAKE_TOKEN}
 backend:
   uses: ../testplugins/fakebackend
   with: {dir: ../s7, token: "${{ secrets.token }}"}
@@ -434,10 +434,10 @@ units:
   web:
     run: echo web ran
 -- seclocal2.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 secrets:
-  token: {env: FAKE_TOKEN}
+  token: {from_env: FAKE_TOKEN}
 units:
   web:
     run: echo web ran

@@ -231,8 +231,8 @@ func (e *engine) inputsAndMarks(f *frame) (map[string]any, map[string]any) {
 					sensitive = true
 				}
 			}
-			if err == nil && v == nil && in.Env != "" {
-				if text, ok := e.opts.LookupEnv(in.Env); ok {
+			if err == nil && v == nil && in.FromEnv != "" {
+				if text, ok := e.opts.LookupEnv(in.FromEnv); ok {
 					if in.Sensitive {
 						e.known("input "+name+" of "+e.short(f.address), text)
 					}

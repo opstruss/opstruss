@@ -178,7 +178,7 @@ inputs:
     default: {pro: 4900, team: 19900}
 
 secrets:
-  stripe_key: {env: STRIPE_API_KEY}
+  stripe_key: {from_env: STRIPE_API_KEY}
 
 units:
   customer:

@@ -13,9 +13,10 @@ exec opstruss stop
 ! exec sh -c 'grep -r w4it-token-secret .opstruss'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 inputs:
-  hook: {type: string, sensitive: true, env: HOOK}
+  hook: {type: string, sensitive: true, from_env: HOOK}
 daemon:
   listen: 127.0.0.1:0
 tasks:

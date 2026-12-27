@@ -14,7 +14,7 @@ stderr 'step b1 has no field raw; a step has outcome, changed, outputs, and unit
 stderr 'step b1 has no field outcom; a step has outcome, changed, outputs, and units; did you mean outcome'
 stderr 'step b1 has no output toJSON; it gives exit_code, stderr, stdout; toJSON is a function: toJSON\(steps.b1.outputs\)'
 stderr 'step w has no output pth; it gives path; did you mean path'
-stderr 'an expression reads no environment variable; give it to an input or a secret with env: HOME, and read inputs.<name> or secrets.<name>'
+stderr 'an expression reads no environment variable; give it to an input or a secret with from_env: HOME, and read inputs.<name> or secrets.<name>'
 ! stderr 'token recognition'
 stderr 'write steps\[.my-step.\] for a name with -, which steps.my-step reads as a minus'
 ! stderr 'undeclared reference'

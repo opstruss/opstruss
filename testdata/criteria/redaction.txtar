@@ -95,7 +95,7 @@ name: canary
 inputs:
   rev: {type: string, default: '0'}
 secrets:
-  canary: {env: CANARY}
+  canary: {from_env: CANARY}
   pem:
     run: printf 'PEMa1b2c3d4\nPEMe5f6g7h8\nPEMi9j0k1l2\n'
 outputs:

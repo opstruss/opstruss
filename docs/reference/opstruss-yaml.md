@@ -104,7 +104,7 @@ An input: its type, its default, and the checks of its value.
 | `description` | string | What the input is for, which help shows. |
 | `required` | boolean | Whether the input must be given. |
 | `default` | any | The value when none is given. |
-| `env` | string | A variable of the environment that gives the value; only in the files of a project. |
+| `from_env` (since 0.2) | string | A variable of the environment that gives the value; only in the files of a project. |
 | `enum` | array | The values allowed. |
 | `pattern` | string | A regular expression that a string must match. |
 | `minimum` | number | The smallest number allowed. |
@@ -175,18 +175,19 @@ Where the state of a stack is kept: local, in .opstruss/state/, or a plugin back
 | Key | Type | Description |
 |---|---|---|
 | `uses` (required) | string | The plugin of the backend: a source, or a name in uses:, pinned in opstruss.lock. |
-| `with` | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only. |
+| `with` | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or from\_env, and locals of those only. |
 | `pass` | list of string | Variables of the environment that the backend plugin gets. |
 
 ## Secret {#secret}
 
-One source: sops, env, run, or uses, a task of a plugin whose output is value.
+One source: sops, from\_env, run, or uses, a task of a plugin whose output is value.
 
 | Key | Type | Description |
 |---|---|---|
 | `sops` | string | A file encrypted with sops, relative to this file; a dotenv, JSON, or YAML file is a map. |
 | `field` | string | One field of the decrypted file, as a dotted path. |
-| `env` | string or map of string or [Env](#env) | The variable of the environment that holds the secret, or, with run:, variables for its program. |
+| `from_env` (since 0.2) | string | The variable of the environment that holds the secret. |
+| `env` | map of string or [Env](#env) | Variables set for the program of run: or of the task. |
 | `run` | string or list of string | A program whose standard output is the secret, such as op read. |
 | `uses` (since 0.2) | string | The task of a plugin whose output value is the secret, as &lt;name in uses:&gt;.&lt;task&gt;. |
 | `with` (since 0.2) | object | Inputs of the task that uses: names. |

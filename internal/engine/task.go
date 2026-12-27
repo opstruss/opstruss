@@ -459,14 +459,14 @@ func (e *engine) callTask(ctx context.Context, name string, t *model.Task, dir s
 		given = map[string]any{}
 	}
 	if c.plugin == nil {
-		// An input without a value reads the environment through its env:,
+		// An input without a value reads the environment through its from_env:,
 		// which only the project's own files write.
 		for _, k := range slices.Sorted(maps.Keys(t.Inputs)) {
 			in := t.Inputs[k]
-			if _, ok := given[k]; ok || in.Env == "" {
+			if _, ok := given[k]; ok || in.FromEnv == "" {
 				continue
 			}
-			text, ok := e.opts.LookupEnv(in.Env)
+			text, ok := e.opts.LookupEnv(in.FromEnv)
 			if !ok {
 				continue
 			}
@@ -475,7 +475,7 @@ func (e *engine) callTask(ctx context.Context, name string, t *model.Task, dir s
 			}
 			v, err := model.ParseText(text, in.Type)
 			if err != nil {
-				return fail(fmt.Errorf("input %s: %s: %w", k, in.Env, err))
+				return fail(fmt.Errorf("input %s: %s: %w", k, in.FromEnv, err))
 			}
 			given[k] = v
 		}
@@ -1327,8 +1327,8 @@ func flagHint(decl map[string]*model.Input, given map[string]any, err error) err
 		flag := model.FlagName(k)
 		how := fmt.Sprintf("pass --%s <%s>", flag, cmp.Or(in.Type, "value"))
 		switch {
-		case in.Sensitive && in.Env != "":
-			how = "set $" + in.Env + ", or answer it at a terminal"
+		case in.Sensitive && in.FromEnv != "":
+			how = "set $" + in.FromEnv + ", or answer it at a terminal"
 		case in.Sensitive:
 			how = "answer it at a terminal"
 		case in.Type == "boolean":

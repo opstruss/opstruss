@@ -138,7 +138,7 @@ that reads the project, writes it. An include file in a
 subdirectory names it from there, as `$schema=../.opstruss/schema.json`.
 
 The schema without what a project uses is
-`https://opstruss.github.io/v0.1/schema/project.json`, and that of
+`https://opstruss.github.io/v0.2/schema/project.json`, and that of
 `opstruss.plugin.yaml` is `plugin.json` in the same place.
 
 ## Files and directories

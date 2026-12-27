@@ -39,7 +39,7 @@ units:
 | `opstruss.state_key`, `opstruss.reason` | In a task that a unit uses: `$OPSTRUSS_STATE_KEY` and `$OPSTRUSS_REASON` |
 
 There is no `env` namespace: a value from the environment comes in as an
-input with `env:`, or a secret with `env:`.
+input or a secret with `from_env:`.
 
 A unit, task, or step with `for_each` is a map from key to the result of
 each instance. A macro

@@ -226,7 +226,7 @@ func (e *engine) backendVars() (map[string]any, error) {
 	secrets := map[string]any{}
 	var locals map[string]any
 	for name, src := range e.p.Secrets {
-		if src.Sops == "" && src.EnvName == "" {
+		if src.Sops == "" && src.FromEnv == "" {
 			continue
 		}
 		secrets[name] = expr.Later(func() (any, error) {

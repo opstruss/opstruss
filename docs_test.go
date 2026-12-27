@@ -17,7 +17,7 @@ import (
 // valid. A script skips what needs a tool that is not there, with
 // [!exec:tofu] skip. A project that uses github.com/opstruss/catalog gets
 // the checkout of the catalog that OPSTRUSS_DOCS_CATALOG names, as the
-// catalog at v0.1, and is skipped without one.
+// catalog at v0.2, and is skipped without one.
 func TestDocsExamples(t *testing.T) {
 	catalog := os.Getenv("OPSTRUSS_DOCS_CATALOG")
 	workRoot(t)

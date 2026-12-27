@@ -13,7 +13,7 @@ import (
 	"github.com/opstruss/opstruss/internal/expr"
 )
 
-// ParseText reads text from a flag, an input's env:, or name=value output by
+// ParseText reads text from a flag, an input's from_env:, or name=value output by
 // the type it becomes: integer and number as numbers, boolean as true or
 // false, object and array as JSON.
 func ParseText(s, typ string) (any, error) {

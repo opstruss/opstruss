@@ -26,9 +26,10 @@ exec opstruss stop
 ! exists .opstruss/daemon/default/talk
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
 units:
   talk:
     service: |

@@ -23,7 +23,7 @@ func sourceRepo(ts *testscript.TestScript, _ bool, args []string) {
 	repo := ts.MkAbs(args[0])
 	git, err := exec.LookPath("git")
 	ts.Check(err)
-	for _, args := range [][]string{{"init", "-b", "main"}, {"config", "user.name", "Fixture"}, {"config", "user.email", "fixture@example.invalid"}, {"add", "."}, {"commit", "-qm", "v1"}, {"tag", "v1"}, {"tag", "v0.1"}} {
+	for _, args := range [][]string{{"init", "-b", "main"}, {"config", "user.name", "Fixture"}, {"config", "user.email", "fixture@example.invalid"}, {"add", "."}, {"commit", "-qm", "v1"}, {"tag", "v1"}, {"tag", "v0.1"}, {"tag", "v0.2"}} {
 		cmd := exec.Command(git, args...)
 		cmd.Dir = repo
 		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")

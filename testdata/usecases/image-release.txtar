@@ -184,7 +184,7 @@ inputs:
 
 secrets:
   team_webhook:
-    env: TEAM_WEBHOOK
+    from_env: TEAM_WEBHOOK
 
 units:
   image:
@@ -300,10 +300,11 @@ tasks:
           msg: release blocked by scan findings
 -- plugins/trivy/opstruss.plugin.yaml --
 # plugins/trivy/opstruss.plugin.yaml
+opstruss: "0.2"
 name: trivy
 description: Scan images, root filesystems, and VM disks with Trivy
 requires: [trivy, jq, aws]
-env:                                       # permintaan; baru diteruskan bila project memberi pass:
+pass:                                       # permintaan; baru diteruskan bila project memberi pass:
   - AWS_PROFILE
   - AWS_REGION
   - AWS_ACCESS_KEY_ID

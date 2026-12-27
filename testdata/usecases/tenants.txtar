@@ -82,7 +82,7 @@ uses:
         Authorization: Bearer ${{ secrets.admin_token }}
 
 secrets:
-  admin_token: {env: ADMIN_TOKEN}
+  admin_token: {from_env: ADMIN_TOKEN}
 
 units:
   tenant:

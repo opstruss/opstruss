@@ -300,9 +300,10 @@
         },
         "required": { "description": "Whether the input must be given.", "type": "boolean" },
         "default": { "description": "The value when none is given." },
-        "env": {
+        "from_env": {
           "$ref": "#/$defs/envName",
-          "description": "A variable of the environment that gives the value; only in the files of a project."
+          "description": "A variable of the environment that gives the value; only in the files of a project.",
+          "x-since": "0.2"
         },
         "enum": { "description": "The values allowed.", "type": "array", "minItems": 1 },
         "pattern": {
@@ -488,7 +489,7 @@
               "type": "string",
               "minLength": 1
             },
-            "with": { "description": "Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only.", "type": "object" },
+            "with": { "description": "Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or from_env, and locals of those only.", "type": "object" },
             "pass": {
               "$ref": "#/$defs/pass",
               "description": "Variables of the environment that the backend plugin gets."
@@ -507,7 +508,7 @@
       "additionalProperties": { "$ref": "#/$defs/secret" }
     },
     "secret": {
-      "description": "One source: sops, env, run, or uses, a task of a plugin whose output is value.",
+      "description": "One source: sops, from_env, run, or uses, a task of a plugin whose output is value.",
       "type": "object",
       "properties": {
         "sops": {
@@ -520,12 +521,14 @@
           "type": "string",
           "minLength": 1
         },
+        "from_env": {
+          "$ref": "#/$defs/envName",
+          "description": "The variable of the environment that holds the secret.",
+          "x-since": "0.2"
+        },
         "env": {
-          "description": "The variable of the environment that holds the secret, or, with run:, variables for its program.",
-          "oneOf": [
-            { "$ref": "#/$defs/envName" },
-            { "$ref": "#/$defs/env" }
-          ]
+          "$ref": "#/$defs/env",
+          "description": "Variables set for the program of run: or of the task."
         },
         "run": {
           "$ref": "#/$defs/command",

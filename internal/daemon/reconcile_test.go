@@ -271,7 +271,7 @@ func TestWebhookKeepsItsSnapshot(t *testing.T) {
 		return `name: shop
 opstruss: "0.2"
 inputs:
-  hook: {type: string, env: HOOK}
+  hook: {type: string, from_env: HOOK}
 daemon:
   listen: 127.0.0.1:0
 tasks:

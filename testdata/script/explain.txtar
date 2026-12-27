@@ -44,6 +44,7 @@ stderr 'the project has no unit or task nope; it has backup, db, notes, release,
 stderr '--input replicas: "many" is not an integer'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 include: [tasks/*.yaml]
 inputs:
@@ -54,7 +55,7 @@ inputs:
     default: 2
   debug:
     type: boolean
-    env: APP_DEBUG
+    from_env: APP_DEBUG
 daemon:
   listen: 127.0.0.1:7878
 stacks:

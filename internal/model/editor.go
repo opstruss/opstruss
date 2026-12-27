@@ -220,7 +220,7 @@ func (p *Project) acceptsOf(t *Target) (accepts, bool) {
 // EditorSchema is the JSON Schema of opstruss.yaml for editors, for ps, the
 // project read for one or more of its stacks: each with: takes the inputs
 // of what is named beside it, each uses: offers the names, and nothing is
-// required, since a declaration, env:, or a default may give an input. It accepts what validate accepts, which stays the
+// required, since a declaration, from_env:, or a default may give an input. It accepts what validate accepts, which stays the
 // check.
 func EditorSchema(ps ...*Project) ([]byte, error) {
 	n := &editorNames{units: map[string]accepts{}, calls: map[string]accepts{}, tasks: map[string]accepts{}, decls: map[string]accepts{}}

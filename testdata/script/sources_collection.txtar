@@ -140,8 +140,9 @@ shared: [lib]
 -- repo/lib/opstruss.sh --
 version=v1
 -- repo/app/opstruss.plugin.yaml --
+opstruss: "0.2"
 name: app
-env: [GREETING]
+pass: [GREETING]
 tasks:
   up:
     run: [sh, -c, 'echo "app $GREETING"']

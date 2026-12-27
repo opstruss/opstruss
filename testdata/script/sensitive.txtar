@@ -101,7 +101,7 @@ inputs:
   token:
     type: string
     sensitive: true
-    env: TOKEN
+    from_env: TOKEN
 locals:
   auth: Bearer ${{ inputs.token }}
 tasks:
@@ -110,7 +110,7 @@ tasks:
       key:
         type: string
         sensitive: true
-        env: KEY
+        from_env: KEY
         pattern: ^k-
     steps:
       - name: echo
@@ -145,7 +145,7 @@ tasks:
       - run: [echo, '${{ steps.get.outputs.secret }}']
   literal:
     inputs:
-      word: {type: string, sensitive: true, env: WORD}
+      word: {type: string, sensitive: true, from_env: WORD}
     steps:
       - run: [sh, -c, 'echo "has $0"', plainword]
         env: {W: '${{ inputs.word }}'}

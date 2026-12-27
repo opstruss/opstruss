@@ -63,9 +63,9 @@ func readPlugin(projectDir, dir string, b *bound, src *sources.Session) (*Plugin
 // and the policies of a run belong to the project.
 func (c *checker) pluginRules() {
 	pl := c.plugin
-	for i, name := range pl.Env {
+	for i, name := range pl.Pass {
 		if ReservedEnv(name) {
-			c.add([]string{"env", strconv.Itoa(i)}, "OPSTRUSS_ and INPUT_ variables come from OpsTruss; a plugin cannot ask for them")
+			c.add([]string{"pass", strconv.Itoa(i)}, "OPSTRUSS_ and INPUT_ variables come from OpsTruss; a plugin cannot ask for them")
 		}
 	}
 	for name, platforms := range pl.Bin {
@@ -144,13 +144,13 @@ func (c *checker) pluginRules() {
 	}
 }
 
-// pluginInputs rejects env: on inputs: code from elsewhere reads no
+// pluginInputs rejects from_env: on inputs: code from elsewhere reads no
 // variable of the operator that the project did not let through.
 func (c *checker) pluginInputs(path []string, inputs map[string]*Input) {
 	for _, name := range slices.Sorted(maps.Keys(inputs)) {
 		in, ip := inputs[name], at(path, name)
-		if in.Env != "" {
-			c.add(at(ip, "env"), "env: of an input is for the files of the project; a plugin gets values through with:")
+		if in.FromEnv != "" {
+			c.add(at(ip, "from_env"), "from_env: of an input is for the files of the project; a plugin gets values through with:")
 		}
 		if in.Items != nil {
 			c.pluginInputs(ip, map[string]*Input{"items": in.Items})

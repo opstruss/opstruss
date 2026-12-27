@@ -145,10 +145,11 @@ func (c *checker) file() {
 	c.sensitiveValues()
 }
 
-// component reads the component in dir once and checks its files as a
-// file of their own: the names in its uses: are its own, and what it
-// reads comes in through its inputs.
-func (c *checker) component(dir string, source *sources.Identity, sourceRoot string) (*Project, error) {
+// component reads the component pkg once and checks its files as a file of
+// their own: the names in its uses: are its own, and what it reads comes in
+// through its inputs.
+func (c *checker) component(pkg *Package) (*Project, error) {
+	dir, source, sourceRoot := pkg.Dir, pkg.Source, pkg.SourceRoot
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = real
 	}
@@ -187,7 +188,7 @@ func (c *checker) component(dir string, source *sources.Identity, sourceRoot str
 		return nil, err
 	}
 	if len(probs) > 0 {
-		c.probs = append(c.probs, probs...)
+		c.probs = append(c.probs, c.outdated(pkg.Name, pkg.Decl, source, probs)...)
 		cs.read[key] = nil
 		return nil, errBroken
 	}
@@ -356,7 +357,7 @@ func (c *checker) shellList(path []string, sh Shell) {
 // contract.
 func (c *checker) environment(path []string, env Env, pass []string) {
 	if c.plugin != nil && len(pass) > 0 {
-		c.add(at(path, "pass"), "pass: is not in %s: a plugin asks for variables with env:, and the project lets them through with pass:", PluginFile)
+		c.add(at(path, "pass"), "a plugin asks for variables in pass: at the top of %s, not in a task, and the project lets them through with its own pass:", PluginFile)
 	}
 	for _, k := range slices.Sorted(maps.Keys(env)) {
 		if ReservedEnv(k) {
@@ -557,7 +558,7 @@ func (c *checker) unitUses(path []string, name string, u *Unit) {
 		return
 	}
 	if t.Kind == TargetComponent {
-		comp, err := c.component(t.Dir, t.Package.Source, t.Package.SourceRoot)
+		comp, err := c.component(t.Package)
 		if err != nil {
 			if !errors.Is(err, errBroken) {
 				c.add(at(path, "uses"), "%v", err)
@@ -858,7 +859,7 @@ func (c *checker) task(path []string, t *Task, project bool) {
 			continue
 		}
 		for _, in := range slices.Sorted(maps.Keys(dep.Inputs)) {
-			if dep.Inputs[in].Required && dep.Inputs[in].Default == nil && dep.Inputs[in].Env == "" {
+			if dep.Inputs[in].Required && dep.Inputs[in].Default == nil && dep.Inputs[in].FromEnv == "" {
 				c.add(np, "task %s needs input %s, and needs passes no inputs; call it with task: and with:", n, in)
 			}
 		}
@@ -1039,28 +1040,28 @@ func (c *checker) steps(path []string, steps []*Step, ids map[string]bool) {
 	}
 }
 
-// secrets checks each source of a secret: exactly one of sops, env, run,
-// or uses, a task of a plugin that gives the output value, each with the
-// keys that belong to it.
+// secrets checks each source of a secret: exactly one of sops, from_env,
+// run, or uses, a task of a plugin that gives the output value, each with
+// the keys that belong to it.
 func (c *checker) secrets() {
 	for _, name := range slices.Sorted(maps.Keys(c.p.Secrets)) {
 		s, path := c.p.Secrets[name], []string{"secrets", name}
 		kinds := 0
-		for _, set := range []bool{s.Sops != "", s.EnvName != "", s.Run != nil, s.Uses != ""} {
+		for _, set := range []bool{s.Sops != "", s.FromEnv != "", s.Run != nil, s.Uses != ""} {
 			if set {
 				kinds++
 			}
 		}
 		c.calls(path, s.Uses, s.With)
 		if kinds != 1 {
-			c.add(path, "a secret has exactly one source: sops, env, run, or uses")
+			c.add(path, "a secret has exactly one source: sops, from_env, run, or uses")
 		}
 		if s.Field != "" && s.Sops == "" {
 			c.add(at(path, "field"), "field: reads one field of a sops file")
 		}
 		if !fromProgram(s) {
 			if len(s.Env) > 0 {
-				c.add(at(path, "env"), "env: as variables is for the program of run or uses; env: <NAME> reads a variable")
+				c.add(at(path, "env"), "env: is for the program of run or uses")
 			}
 			if len(s.Pass) > 0 {
 				c.add(at(path, "pass"), "pass: is for the program of run or uses")

@@ -34,3 +34,38 @@ schema project units.<name>.tasks.<name>.on.watch[].<name>
 schema project units.<name>.tasks.<name>.on.watch[].<name> type object
 schema project units.<name>.tasks.<name>.steps[].<name>
 schema project units.<name>.tasks.<name>.steps[].<name> type object
+
+# 0.2 keeps env: for the variables that a program gets: an input and a
+# secret read one with from_env:, and a plugin asks for them with pass:.
+schema plugin env
+schema plugin env type array
+schema plugin env[]
+schema plugin env[] type string
+schema plugin inputs.<name>.env
+schema plugin inputs.<name>.env type string
+schema plugin outputs.<name>.items.env
+schema plugin outputs.<name>.items.env type string
+schema plugin tasks.<name>.inputs.<name>.env
+schema plugin tasks.<name>.inputs.<name>.env type string
+schema plugin tasks.<name>.outputs.<name>.items.env
+schema plugin tasks.<name>.outputs.<name>.items.env type string
+schema plugin tasks.<name>.steps[].outputs.<name>.items.env
+schema plugin tasks.<name>.steps[].outputs.<name>.items.env type string
+schema project inputs.<name>.env
+schema project inputs.<name>.env type string
+schema project secrets.<name>.env type string
+schema project stacks.<name>.secrets.<name>.env type string
+schema project tasks.<name>.inputs.<name>.env
+schema project tasks.<name>.inputs.<name>.env type string
+schema project tasks.<name>.outputs.<name>.items.env
+schema project tasks.<name>.outputs.<name>.items.env type string
+schema project tasks.<name>.steps[].outputs.<name>.items.env
+schema project tasks.<name>.steps[].outputs.<name>.items.env type string
+schema project units.<name>.outputs.<name>.items.env
+schema project units.<name>.outputs.<name>.items.env type string
+schema project units.<name>.tasks.<name>.inputs.<name>.env
+schema project units.<name>.tasks.<name>.inputs.<name>.env type string
+schema project units.<name>.tasks.<name>.outputs.<name>.items.env
+schema project units.<name>.tasks.<name>.outputs.<name>.items.env type string
+schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.env
+schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.env type string

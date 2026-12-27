@@ -32,7 +32,7 @@ func TestSchemaMatchesStructs(t *testing.T) {
 		{"project output", pick(defs, "projectOutputs", "additionalProperties", "oneOf", 1), reflect.TypeFor[ProjectOutput](), nil},
 		{"stack", defs["stack"], reflect.TypeFor[Stack](), nil},
 		{"backend", pick(defs, "backend", "oneOf", 1), reflect.TypeFor[Backend](), nil},
-		{"secret", defs["secret"], reflect.TypeFor[Secret](), []string{"env"}},
+		{"secret", defs["secret"], reflect.TypeFor[Secret](), nil},
 		{"daemon", defs["daemon"], reflect.TypeFor[Daemon](), nil},
 		{"mcp", pick(defs, "mcp", "oneOf", 1), reflect.TypeFor[MCP](), nil},
 		{"unit", defs["unit"], reflect.TypeFor[Unit](), nil},
@@ -67,6 +67,18 @@ func TestSchemaMatchesStructs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// jsonKeys returns the keys that a struct type decodes.
+func jsonKeys(t reflect.Type) map[string]bool {
+	keys := map[string]bool{}
+	for i := range t.NumField() {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		if name != "" && name != "-" {
+			keys[name] = true
+		}
+	}
+	return keys
 }
 
 func readSchema(t *testing.T, name string) map[string]any {
@@ -321,7 +333,7 @@ func TestRules(t *testing.T) {
 		{"name: app\ntasks:\n  t:\n    run: [x]\n    on: {after: {task: nothing}}\n", "there is no task nothing"},
 		{"name: app\ntasks:\n  t:\n    run: [x]\n    on: {webhook: {path: /h, secret: s, signature: bearer}}\n", "the daemon needs daemon.listen"},
 		{"name: app\ndaemon: {listen: '127.0.0.1:1'}\ntasks:\n  t:\n    run: [x]\n    on: {webhook: {path: /h, secret: '${{ event.body }}', signature: bearer}}\n", "event"},
-		{"name: app\ndaemon: {listen: '127.0.0.1:1'}\nsecrets:\n  s: {env: S}\n  f: {sops: s.yaml, field: f}\ntasks:\n  t:\n    run: [x]\n    on: {webhook: {path: /h, secret: '${{ secrets.s + secrets.f }}', signature: bearer, if: '${{ secrets.s != \"\" }}'}}\n", ""},
+		{"name: app\nopstruss: \"0.2\"\ndaemon: {listen: '127.0.0.1:1'}\nsecrets:\n  s: {from_env: S}\n  f: {sops: s.yaml, field: f}\ntasks:\n  t:\n    run: [x]\n    on: {webhook: {path: /h, secret: '${{ secrets.s + secrets.f }}', signature: bearer, if: '${{ secrets.s != \"\" }}'}}\n", ""},
 		{"name: app\ndaemon: {listen: '127.0.0.1:1'}\nsecrets:\n  s: {run: [op, read, x]}\ntasks:\n  t:\n    run: [x]\n    on: {webhook: {path: /h, secret: '${{ secrets.s }}', signature: bearer}}\n", "a trigger reads only the secrets that sops and env hold, and s comes from a program"},
 		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {run: [op, read, x]}\ntasks:\n  t:\n    run: [x]\n    on: {watch: {from: {uses: command, with: {argv: [x, '${{ secrets.s }}']}}}}\n", "and s comes from a program"},
 		{"name: app\nsecrets:\n  s: {run: [op, read, x]}\nlocals:\n  l: '${{ secrets.s }}x'\ntasks:\n  t:\n    run: [x]\n    on: {schedule: {cron: '0 7 * * *', if: '${{ locals.l != \"\" }}'}}\n", "local l reads one that a program gives"},
@@ -347,22 +359,22 @@ func TestRules(t *testing.T) {
 		{"name: app\noutputs:\n  o: {value: x, sensitive: true}\n", ""},
 		{"name: app\ntasks:\n  t:\n    steps:\n      - run: [x]\n    outputs:\n      n: {type: integer, value: wrong}\n", "tasks.t.outputs.n.value: expected integer, got string"},
 		{"name: app\ntasks:\n  t:\n    steps:\n      - run: [x]\n    outputs:\n      n: {type: integer, value: 3}\n      m: {type: integer, value: '${{ 1 + 2 }}'}\n", ""},
-		{"name: app\nsecrets:\n  s: {env: S}\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ secrets.s }}'}\n", ""},
-		{"name: app\nsecrets:\n  s: {env: S, sops: a.yaml}\n", "a secret has exactly one source"},
-		{"name: app\nsecrets:\n  s: {env: S, field: a}\n", "field: reads one field of a sops file"},
-		{"name: app\nsecrets:\n  s: {env: S, pass: [X]}\n", "pass: is for the program of run or uses"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S}\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ secrets.s }}'}\n", ""},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S, sops: a.yaml}\n", "a secret has exactly one source"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S, field: a}\n", "field: reads one field of a sops file"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S, pass: [X]}\n", "pass: is for the program of run or uses"},
 		{"name: app\nsecrets:\n  s: {sops: a.yaml, dir: x}\n", "dir: and shell: are for run"},
 		{"name: app\nsecrets:\n  s: {run: 'echo ${{ stack }}'}\n", "${{ }} is not allowed in a script"},
 		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {uses: kv, with: {key: x}}\n", "a secret comes from a task of a plugin with the output value, and kv is not one"},
-		{"name: app\nsecrets:\n  s: {sops: '${{ secrets.t }}.yaml'}\n  t: {env: T}\n", "secret sources cannot read secrets"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {sops: '${{ secrets.t }}.yaml'}\n  t: {from_env: T}\n", "secret sources cannot read secrets"},
 		{"name: app\nsecrets:\n  s: {sops: '${{ opstruss.run }}.yaml'}\n", "secret sources read only facts known at plan"},
 		{"name: app\ninputs:\n  t: {type: string, sensitive: true}\nsecrets:\n  s: {run: [op, '${{ inputs.t }}']}\n", "secrets.s.run: a sensitive value cannot be an item of argv"},
 		{"name: app\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ secrets.nope }}'}\n", "there is no secret nope"},
-		{"name: app\nsecrets:\n  s: {env: S}\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ toJSON(secrets) }}'}\n", "secrets are read by name"},
-		{"name: app\ninputs:\n  k: {type: string, default: l}\nsecrets:\n  s: {env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    if: ${{ locals[inputs.k] == 'x' }}\n", "if and for_each of a unit read locals by name, as locals.<name>, since a local reads a secret"},
-		{"name: app\nsecrets:\n  s: {env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    if: ${{ locals.l == 'x' }}\n", "if and for_each of a unit cannot read local l, which reads a secret"},
-		{"name: app\nsecrets:\n  s: {env: S}\nlocals:\n  l: '${{ secrets.s }}'\n  m: '${{ locals.l }}-x'\noutputs:\n  o: ${{ locals.m }}\n", "project outputs cannot read local m, which reads a secret"},
-		{"name: app\nsecrets:\n  s: {env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ locals.l }}'}\n", ""},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S}\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ toJSON(secrets) }}'}\n", "secrets are read by name"},
+		{"name: app\nopstruss: \"0.2\"\ninputs:\n  k: {type: string, default: l}\nsecrets:\n  s: {from_env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    if: ${{ locals[inputs.k] == 'x' }}\n", "if and for_each of a unit read locals by name, as locals.<name>, since a local reads a secret"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    if: ${{ locals.l == 'x' }}\n", "if and for_each of a unit cannot read local l, which reads a secret"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S}\nlocals:\n  l: '${{ secrets.s }}'\n  m: '${{ locals.l }}-x'\noutputs:\n  o: ${{ locals.m }}\n", "project outputs cannot read local m, which reads a secret"},
+		{"name: app\nopstruss: \"0.2\"\nsecrets:\n  s: {from_env: S}\nlocals:\n  l: '${{ secrets.s }}'\nunits:\n  a:\n    run: [x]\n    env: {A: '${{ locals.l }}'}\n", ""},
 		{"name: app\nunits:\n  web:\n    run: [x]\nmoved:\n  - {from: web, to: site}\n", "web is still a unit"},
 		{"name: app\nunits:\n  site:\n    run: [x]\nmoved:\n  - {from: old, to: new}\n", "there is no unit new"},
 		{"name: app\nunits:\n  c:\n    run: [x]\nmoved:\n  - {from: a, to: b}\n  - {from: b, to: c}\n", ""},
@@ -416,11 +428,12 @@ func TestRules(t *testing.T) {
 
 func TestResolveInputs(t *testing.T) {
 	dir := write(t, map[string]string{"opstruss.yaml": `
+opstruss: "0.2"
 name: app
 inputs:
   flag: {type: integer}
   stacked: {type: string}
-  env: {type: boolean, env: APP_DEBUG}
+  env: {type: boolean, from_env: APP_DEBUG}
   fallback: {type: array, default: [a]}
   absent: {type: string}
 stacks:
@@ -610,7 +623,7 @@ func TestUses(t *testing.T) {
 		{files("  gh: ./plugins/gh\n", gh("  up:\n    steps:\n      - run: [x]\n")...), "tasks.up: up of a plugin runs one program, written as run"},
 		{files("  gh: ./plugins/gh\n", gh("  status:\n    run: [x]\n")...), "plugins/gh/opstruss.plugin.yaml:6:3: tasks.status: status runs only through a unit"},
 		{files("  gh: ./plugins/gh\n", gh("  migrate:\n    run: [x]\n")...), "migrate is reserved"},
-		{files("  gh: ./plugins/gh\n", gh("  c:\n    run: [x]\n    pass: [GH_TOKEN]\n")...), "pass: is not in opstruss.plugin.yaml"},
+		{files("  gh: ./plugins/gh\n", gh("  c:\n    run: [x]\n    pass: [GH_TOKEN]\n")...), "tasks.c.pass: a plugin asks for variables in pass: at the top of opstruss.plugin.yaml, not in a task"},
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    inputs:\n      repo: {type: string}\n    run: [x]\n")...), "repo is an input of the plugin already"},
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    needs: [d]\n    run: [x]\n  d:\n    run: [y]\n")...), "needs is for the tasks of a project"},
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    steps:\n      - task: d\n  d:\n    run: [y]\n")...), "a plugin task calls no task"},
@@ -618,10 +631,10 @@ func TestUses(t *testing.T) {
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    run: [x, \"${{ units.db.outputs.x }}\"]\n")...), "a plugin task cannot read units"},
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    steps:\n      - uses: a.build\n")...), "a plugin task calls only built-in tasks"},
 		{files("  gh: ./plugins/gh\n", gh("  c:\n    steps:\n      - uses: http\n        with: {url: \"${{ inputs.repo }}\"}\n        failed_when: outputs.status == 404\n")...), ""},
-		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\ninputs:\n  token: {type: string, env: GH_TOKEN}\n"), "env: of an input is for the files of the project"},
+		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\nopstruss: \"0.2\"\ninputs:\n  token: {type: string, from_env: GH_TOKEN}\n"), "from_env: of an input is for the files of the project"},
 		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\ninputs:\n  force: {type: boolean}\ntasks:\n  up:\n    run: [x]\n"), "force is an argument of the tasks of a unit"},
-		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\nenv: ['*', AWS_*, GH_TOKEN]\n"), ""},
-		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\nenv: [OPSTRUSS_*]\n"), "env[0]: OPSTRUSS_ and INPUT_ variables come from OpsTruss; a plugin cannot ask for them"},
+		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\nopstruss: \"0.2\"\npass: ['*', AWS_*, GH_TOKEN]\n"), ""},
+		{files("  gh: ./plugins/gh\n", "plugins/gh/opstruss.plugin.yaml", "name: gh\nopstruss: \"0.2\"\npass: [OPSTRUSS_*]\n"), "pass[0]: OPSTRUSS_ and INPUT_ variables come from OpsTruss; a plugin cannot ask for them"},
 	}
 	for _, tt := range tests {
 		got := problems(t, write(t, tt.files), "")
@@ -719,7 +732,7 @@ func TestComponents(t *testing.T) {
 		{use + "    dir: ./x\n", "units: {}\n", "dir is not for a unit that uses a component"},
 		{use + "    tasks:\n      t: {run: [x]}\n", "units: {}\n", "a unit that uses a component has the component's tasks"},
 		{use + "    retry: {attempts: 2, until: outputs.ok}\n", "units: {}\n", "retry.until judges the outputs of one program"},
-		{use, "secrets:\n  s: {env: S}\nunits:\n  x:\n    run: [echo, \"${{ secrets.s }}\"]\n", "components/c/opstruss.yaml:5:5: units.x.run: a component reads no secrets"},
+		{use, "secrets:\n  s: {sops: s.yaml}\nunits:\n  x:\n    run: [echo, \"${{ secrets.s }}\"]\n", "components/c/opstruss.yaml:5:5: units.x.run: a component reads no secrets"},
 		{use, "units:\n  x:\n    uses: ../c\n", "components/c uses itself"},
 		{use, "inputs:\n  n: {type: string}\ntasks:\n  t:\n    inputs:\n      n: {type: string}\n    run: [x]\n", "n is an input of the component already"},
 		{use, "tasks:\n  t:\n    on: {every: 1h}\n    run: [x]\n", "on: is only in project tasks"},

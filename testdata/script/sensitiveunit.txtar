@@ -91,7 +91,7 @@ stdout '"id": "m-1"'
 opstruss: "0.2"
 name: app
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
   break: {type: boolean, default: false}
 outputs:
   auth: ${{ units.api.outputs.auth }}
@@ -160,9 +160,10 @@ units:
     outputs:
       len: {type: string}
 -- norule/opstruss.yaml --
+opstruss: "0.2"
 name: norule
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
 units:
   plain:
     run: echo plain

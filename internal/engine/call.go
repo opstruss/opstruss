@@ -116,7 +116,7 @@ func (e *engine) builtinCall(ctx context.Context, name, task string, in, marks m
 
 // pluginRun is what the programs of a plugin task run with: the plugin's
 // directory, which relative programs in argv start from, the variables it
-// asks for in env: that the project lets through with pass:, and the env
+// asks for in pass: that the project lets through with its own, and the env
 // of the call, over the plugin's own.
 type pluginRun struct {
 	name     string // in uses:

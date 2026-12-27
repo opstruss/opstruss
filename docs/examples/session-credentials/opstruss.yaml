@@ -2,13 +2,13 @@ opstruss: "0.2"
 name: infra
 secrets:
   aws_key:
-    env: AWS_ACCESS_KEY_ID
+    from_env: AWS_ACCESS_KEY_ID
   aws_secret:
-    env: AWS_SECRET_ACCESS_KEY
+    from_env: AWS_SECRET_ACCESS_KEY
   aws_session:
-    env: AWS_SESSION_TOKEN
+    from_env: AWS_SESSION_TOKEN
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
   tofu:
     source: ops.tofu
     pass: [AWS_REGION]

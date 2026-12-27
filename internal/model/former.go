@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,7 +34,7 @@ func callPlace(path []string) string {
 
 // formerCall says what to write for a key that names a task, which is how
 // files called one before 0.2: a built-in task, or a name in uses: of
-// these files.
+// these files; "" for any other problem.
 func formerCall(f schema.Problem, uses map[string]any) (string, bool) {
 	place := callPlace(f.Path)
 	if place == "" {
@@ -52,4 +53,93 @@ func formerCall(f schema.Problem, uses map[string]any) (string, bool) {
 		return fmt.Sprintf("%s is called in from: since 0.2; write from: {uses: %s, with: {...}}", key, key), true
 	}
 	return fmt.Sprintf("%s is called with uses: since 0.2; write uses: %s and its inputs in with:", key, key), true
+}
+
+var (
+	envName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	envPattern = regexp.MustCompile(`^[A-Za-z_*][A-Za-z0-9_*]*$`)
+)
+
+// envHint says what to write for an env: that is not a map of variables
+// for a program, or "", and whether a file before 0.2 wrote it so: a name,
+// which gave an input or a secret then, or a list, with which a plugin
+// asked then and which is pass: anywhere else. What is written shows only
+// when it is names, since a value may stand there by mistake.
+func envHint(k schema.Kind, f schema.Problem, doc map[string]any) (string, bool) {
+	n := len(f.Path)
+	if n == 0 || f.Path[n-1] != "env" {
+		return "", false
+	}
+	holder, _ := valueAt(doc, f.Path[:n-1]).(map[string]any)
+	switch v := holder["env"].(type) {
+	case []any:
+		if k == schema.Plugin && n == 1 {
+			return "a plugin asks for variables in pass: since 0.2, not env:; write pass: " + passList(v), true
+		}
+		if f.Message != "expected object, got array" {
+			return "", false
+		}
+		msg := "env: sets variables, by name; to let variables of the environment through, write pass: " + passList(v)
+		if k == schema.Plugin {
+			msg += " at the top of " + PluginFile
+		}
+		return msg, false
+	case map[string]any:
+		if k == schema.Plugin && n == 1 {
+			return "env: sets variables for the program of a task, in that task; a plugin asks for variables of the environment in pass:, a list of names", false
+		}
+	case string:
+		name := "<NAME>"
+		if envName.MatchString(v) {
+			name = v
+		}
+		switch {
+		case callPlace(f.Path) == "secret" && (holder["run"] != nil || holder["uses"] != nil):
+			return fmt.Sprintf("env: sets variables for the program, by name, as env: {%s: <value>}; a secret that a variable holds is from_env: %s alone, since 0.2", name, name), true
+		case callPlace(f.Path) == "secret", inInput(f.Path):
+			return fmt.Sprintf("a variable is read with from_env: since 0.2, not env:; write from_env: %s", name), true
+		}
+	}
+	return "", false
+}
+
+// inInput says whether the key at the end of path is one of an input, or of
+// what an input holds.
+func inInput(path []string) bool {
+	switch {
+	case len(path) > 4 && path[0] == "units" && path[2] == "tasks":
+		path = path[4:]
+	case len(path) > 2 && path[0] == "tasks":
+		path = path[2:]
+	}
+	if len(path) < 3 || path[0] != "inputs" {
+		return false
+	}
+	for path = path[2:]; len(path) > 1; {
+		switch {
+		case path[0] == "items":
+			path = path[1:]
+		case path[0] == "properties" && len(path) > 2:
+			path = path[2:]
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// passList is names, the items of a list, as pass: takes them.
+func passList(names []any) string {
+	out := make([]string, len(names))
+	for i, it := range names {
+		s, _ := it.(string)
+		if !envPattern.MatchString(s) {
+			return "[<NAME>]"
+		}
+		if strings.HasPrefix(s, "*") {
+			s = "'" + s + "'"
+		}
+		out[i] = s
+	}
+	return "[" + strings.Join(out, ", ") + "]"
 }

@@ -9,8 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 ### Upgrade notes
 
 - A step, a task of one call, and a secret name the task that they call in `uses:` and give its inputs in `with:`: write `uses: log` and `with: {msg: hi}` for `log: {msg: hi}`, and `uses: vault.read` for `vault.read:`. A `watch` names the program that it reads in `from:`, as `from: {uses: mqtt.subscribe, with: {topic: alerts}}`. `task:` stays as it is.
-- Each file that writes the new form needs `opstruss: "0.2"`, and `validate` names what to write for each call in the old form.
-- A unit that uses a task of the project runs once more when you rewrite a call in that task, since the digest of the unit holds the task as written.
+- `env:` is always a map of variables for a program. An input and a secret that read a variable write `from_env: <NAME>` for `env: <NAME>`, and a plugin asks for variables in its `opstruss.plugin.yaml` with `pass: [<NAME>]` for `env: [<NAME>]`; `pass:` in a project stays as it is.
+- Each file that writes one of these needs `opstruss: "0.2"`, and `validate` names what to write for each old form.
+- Move to `github.com/opstruss/catalog@v0.2` together with this version: 7 of its plugins at `v0.1`, such as `tofu`, `terraform`, and `compose`, ask with `env:`, which this version refuses, and those at `v0.2` need OpsTruss 0.2. `opstruss uses update` does not leave `v0.1`; write the new ref in `uses:`.
+- A unit that uses a task of the project runs once more when you rewrite a call, or an input that reads a variable, in that task, since the digest of the unit holds the task as written, and so does a unit whose plugin changes its manifest. The move of a secret or of an input of the project to `from_env:` runs no unit again.
 - `opstruss runs rerun` refuses a run that a `watch` of a program made before you rewrite it, as after any other change to that trigger.
 
 ### Changed

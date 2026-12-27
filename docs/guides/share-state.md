@@ -12,7 +12,7 @@ opstruss: "0.2"
 name: platform
 
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
 
 backend:
   uses: ops.s3
@@ -105,9 +105,9 @@ back to the local backend before a `destroy` takes the bucket away.
 
 ```yaml
 secrets:
-  key: {env: AWS_ACCESS_KEY_ID}
-  secret: {env: AWS_SECRET_ACCESS_KEY}
-  session: {env: AWS_SESSION_TOKEN}
+  key: {from_env: AWS_ACCESS_KEY_ID}
+  secret: {from_env: AWS_SECRET_ACCESS_KEY}
+  session: {from_env: AWS_SESSION_TOKEN}
 
 backend:
   uses: ops.s3

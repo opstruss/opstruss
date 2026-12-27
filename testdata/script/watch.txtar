@@ -75,7 +75,7 @@ inputs:
 uses:
   feed: ./feed
 secrets:
-  feed_token: {env: FEED_TOKEN}
+  feed_token: {from_env: FEED_TOKEN}
 units:
   web:
     service: |

@@ -453,7 +453,16 @@ func (d *document) check(k schema.Kind, level string, uses map[string]any) (Prob
 	}
 	var probs Problems
 	for _, f := range found {
-		probs = append(probs, d.problem(f.Path, "%s", d.explain(k, f, uses)))
+		msg, former := formerCall(f, uses)
+		if msg == "" {
+			msg, former = envHint(k, f, d.value)
+		}
+		if msg == "" {
+			msg = d.explain(k, f)
+		}
+		pr := d.problem(f.Path, "%s", msg)
+		pr.former = former
+		probs = append(probs, pr)
 	}
 	return probs, nil
 }
@@ -461,10 +470,7 @@ func (d *document) check(k schema.Kind, level string, uses map[string]any) (Prob
 // explain is what to write instead of what f found in d, where OpsTruss
 // knows it, and otherwise the message of the schema, with what was meant
 // when it is near.
-func (d *document) explain(k schema.Kind, f schema.Problem, uses map[string]any) string {
-	if hint, ok := formerCall(f, uses); ok {
-		return hint
-	}
+func (d *document) explain(k schema.Kind, f schema.Problem) string {
 	if hint, ok := schemaHint(f.Path, f.Message, d.value); ok {
 		return hint
 	}

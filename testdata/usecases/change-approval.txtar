@@ -129,8 +129,8 @@ daemon:
   listen: 127.0.0.1:0
 
 secrets:
-  itsm_token: {env: ITSM_TOKEN}
-  itsm_hook: {env: ITSM_HOOK}
+  itsm_token: {from_env: ITSM_TOKEN}
+  itsm_hook: {from_env: ITSM_HOOK}
 
 units:
   firewall:

@@ -117,13 +117,13 @@ Declare the catalog once, and name its plugins through it:
 
 ```yaml
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
   tofu:
     source: ops.tofu
     pass: [AWS_PROFILE, AWS_REGION]
 ```
 
-`opstruss.lock` pins the commit of `v0.1` for every plugin of the catalog,
+`opstruss.lock` pins the commit of `v0.2` for every plugin of the catalog,
 and `opstruss uses update ops` moves them all at once. Commit the lock
 file; CI runs with `--locked`, which fails rather than changing it.
 

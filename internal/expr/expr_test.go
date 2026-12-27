@@ -278,7 +278,7 @@ func TestUnknown(t *testing.T) {
 		{"project.dir", "${{ project.dir }}: there is no name project; an expression reads inputs, locals, units, tasks, steps, secrets, stack, each, event, opstruss, and outputs; did you mean opstruss.dir?"},
 		{"project", "${{ project }}: there is no name project; an expression reads inputs, locals, units, tasks, steps, secrets, stack, each, event, opstruss, and outputs; did you mean opstruss.project?"},
 		{"unit.build.outputs.x", "${{ unit.build.outputs.x }}: there is no name unit; an expression reads inputs, locals, units, tasks, steps, secrets, stack, each, event, opstruss, and outputs; did you mean units?"},
-		{"env.HOME", "${{ env.HOME }}: there is no name env; an expression reads inputs, locals, units, tasks, steps, secrets, stack, each, event, opstruss, and outputs; a value of the environment comes in as an input or a secret with env:"},
+		{"env.HOME", "${{ env.HOME }}: there is no name env; an expression reads inputs, locals, units, tasks, steps, secrets, stack, each, event, opstruss, and outputs; a value of the environment comes in as an input or a secret with from_env:"},
 		{"inputs.who.lenght()", "${{ inputs.who.lenght() }}: there is no function lenght; did you mean size?"},
 		{"inputs.who.startswith('a')", "${{ inputs.who.startswith('a') }}: there is no function startswith; did you mean startsWith?"},
 		{"math.greates(1, 2)", "${{ math.greates(1, 2) }}: there is no function math.greates; did you mean math.greatest?"},

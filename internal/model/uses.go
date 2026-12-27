@@ -235,7 +235,7 @@ func (c *checker) pkg(name string, decl *Uses, dir string) (*Package, error) {
 	base, ok := c.pkgs[dir]
 	if !ok {
 		var err error
-		if base, err = c.readPackage(dir); err != nil {
+		if base, err = c.readPackage(name, decl, dir); err != nil {
 			return nil, err
 		}
 		c.pkgs[dir] = base
@@ -254,7 +254,9 @@ func (c *checker) pkg(name string, decl *Uses, dir string) (*Package, error) {
 	return &pkg, nil
 }
 
-func (c *checker) readPackage(dir string) (*Package, error) {
+// readPackage reads the package in dir, which name and decl are the first
+// to use.
+func (c *checker) readPackage(name string, decl *Uses, dir string) (*Package, error) {
 	switch info, err := os.Stat(dir); {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, fmt.Errorf("%s does not exist", c.rel(dir))
@@ -300,7 +302,7 @@ func (c *checker) readPackage(dir string) (*Package, error) {
 		if err != nil {
 			return nil, err
 		}
-		c.probs = append(c.probs, probs...)
+		c.probs = append(c.probs, c.outdated(name, decl, pkg.Source, probs)...)
 		if pl != nil {
 			c.warns = append(c.warns, pl.warnings...)
 		}
@@ -325,6 +327,31 @@ func (c *checker) readPackage(dir string) (*Package, error) {
 	return pkg, nil
 }
 
+// outdated adds to each of probs, of the files of a package from git that
+// name and decl use, that is of a file for an older OpsTruss, what names
+// its version: the project cannot change the file.
+func (c *checker) outdated(name string, decl *Uses, source *sources.Identity, probs Problems) Problems {
+	if source == nil {
+		return probs
+	}
+	switch {
+	case c.p.Source != nil:
+		// The component that uses it comes from git too, and its version
+		// brings the one of the package.
+		name = c.p.Source.Group()
+	case decl != nil && isAlias(decl.Source):
+		name, _, _ = Alias(decl.Source)
+	case decl != nil:
+		name, _, _ = strings.Cut(name, ".") // <catalog>.<package> of a unit
+	}
+	for i := range probs {
+		if probs[i].former {
+			probs[i].Message += fmt.Sprintf("; %s in uses: names a version for an older OpsTruss, so name a later one there", name)
+		}
+	}
+	return probs
+}
+
 // inner reads the package in dir of the catalog parent, under name and
 // decl; it comes from where parent comes from.
 func (c *checker) inner(parent *Package, dir, name string, decl *Uses) (*Package, error) {
@@ -334,7 +361,7 @@ func (c *checker) inner(parent *Package, dir, name string, decl *Uses) (*Package
 	base, ok := c.pkgs[dir]
 	if !ok {
 		var err error
-		if base, err = c.readPackage(dir); err != nil {
+		if base, err = c.readPackage(name, decl, dir); err != nil {
 			return nil, err
 		}
 		c.pkgs[dir] = base
@@ -653,7 +680,7 @@ func (c *checker) with(path, missing []string, t *Target, with map[string]any) {
 	}
 	for _, k := range slices.Sorted(maps.Keys(inputs)) {
 		in := inputs[k]
-		if !in.Required || in.Default != nil || in.Env != "" {
+		if !in.Required || in.Default != nil || in.FromEnv != "" {
 			continue
 		}
 		if _, ok := with[k]; ok {

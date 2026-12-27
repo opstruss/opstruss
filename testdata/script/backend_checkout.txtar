@@ -84,10 +84,10 @@ units:
   web:
     run: echo web ran
 -- one/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 secrets:
-  token: {env: FAKE_TOKEN}
+  token: {from_env: FAKE_TOKEN}
 backend:
   uses: ../testplugins/fakebackend
   with: {dir: ../store, token: "${{ secrets.token }}", break: stderr}

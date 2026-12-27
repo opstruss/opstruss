@@ -43,7 +43,7 @@ type Input struct {
 	Description string            `json:"description,omitempty"`
 	Required    bool              `json:"required,omitempty"`
 	Default     any               `json:"default,omitempty"`
-	Env         string            `json:"env,omitempty"`
+	FromEnv     string            `json:"from_env,omitempty"`
 	Enum        []any             `json:"enum,omitempty"`
 	Pattern     string            `json:"pattern,omitempty"`
 	Minimum     *float64          `json:"minimum,omitempty"`
@@ -108,12 +108,12 @@ type EncryptionKey struct {
 	Sops map[string]string
 }
 
-// Secret is one secret source: sops, env, run, or a task of a plugin.
+// Secret is one secret source: sops, from_env, run, or a task of a plugin.
 type Secret struct {
 	Sops    string         `json:"sops,omitempty"`
 	Field   string         `json:"field,omitempty"`
-	EnvName string         `json:"-"`
-	Env     Env            `json:"-"`
+	FromEnv string         `json:"from_env,omitempty"`
+	Env     Env            `json:"env,omitempty"`
 	Run     *Command       `json:"run,omitempty"`
 	Uses    string         `json:"uses,omitempty"`
 	With    map[string]any `json:"with,omitempty"`
@@ -417,7 +417,7 @@ type Plugin struct {
 	Description string                        `json:"description,omitempty"`
 	Level       string                        `json:"opstruss,omitempty"`
 	Requires    []string                      `json:"requires,omitempty"`
-	Env         []string                      `json:"env,omitempty"`
+	Pass        []string                      `json:"pass,omitempty"`
 	State       string                        `json:"state,omitempty"`
 	Inputs      map[string]*Input             `json:"inputs,omitempty"`
 	Outputs     PluginOutputs                 `json:"outputs,omitempty"`

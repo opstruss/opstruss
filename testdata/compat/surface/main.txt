@@ -979,10 +979,6 @@ schema plugin bin.<name>.<name>.url
 schema plugin bin.<name>.<name>.url type string
 schema plugin description
 schema plugin description type string
-schema plugin env
-schema plugin env type array
-schema plugin env[]
-schema plugin env[] type string
 schema plugin inputs
 schema plugin inputs type object
 schema plugin inputs.<name>
@@ -995,8 +991,8 @@ schema plugin inputs.<name>.description
 schema plugin inputs.<name>.description type string
 schema plugin inputs.<name>.enum
 schema plugin inputs.<name>.enum type array
-schema plugin inputs.<name>.env
-schema plugin inputs.<name>.env type string
+schema plugin inputs.<name>.from_env
+schema plugin inputs.<name>.from_env type string
 schema plugin inputs.<name>.items
 schema plugin inputs.<name>.literal
 schema plugin inputs.<name>.literal type boolean
@@ -1055,8 +1051,8 @@ schema plugin outputs.<name>.items.description
 schema plugin outputs.<name>.items.description type string
 schema plugin outputs.<name>.items.enum
 schema plugin outputs.<name>.items.enum type array
-schema plugin outputs.<name>.items.env
-schema plugin outputs.<name>.items.env type string
+schema plugin outputs.<name>.items.from_env
+schema plugin outputs.<name>.items.from_env type string
 schema plugin outputs.<name>.items.items
 schema plugin outputs.<name>.items.literal
 schema plugin outputs.<name>.items.literal type boolean
@@ -1097,6 +1093,10 @@ schema plugin outputs.<name>.value
 schema plugin outputs.<name>.value type any
 schema plugin outputs.<name>.x-*
 schema plugin outputs.<name>.x-* type any
+schema plugin pass
+schema plugin pass type array
+schema plugin pass[]
+schema plugin pass[] type string
 schema plugin requires
 schema plugin requires type array
 schema plugin requires[]
@@ -1170,8 +1170,8 @@ schema plugin tasks.<name>.inputs.<name>.description
 schema plugin tasks.<name>.inputs.<name>.description type string
 schema plugin tasks.<name>.inputs.<name>.enum
 schema plugin tasks.<name>.inputs.<name>.enum type array
-schema plugin tasks.<name>.inputs.<name>.env
-schema plugin tasks.<name>.inputs.<name>.env type string
+schema plugin tasks.<name>.inputs.<name>.from_env
+schema plugin tasks.<name>.inputs.<name>.from_env type string
 schema plugin tasks.<name>.inputs.<name>.items
 schema plugin tasks.<name>.inputs.<name>.literal
 schema plugin tasks.<name>.inputs.<name>.literal type boolean
@@ -1468,8 +1468,8 @@ schema plugin tasks.<name>.outputs.<name>.items.description
 schema plugin tasks.<name>.outputs.<name>.items.description type string
 schema plugin tasks.<name>.outputs.<name>.items.enum
 schema plugin tasks.<name>.outputs.<name>.items.enum type array
-schema plugin tasks.<name>.outputs.<name>.items.env
-schema plugin tasks.<name>.outputs.<name>.items.env type string
+schema plugin tasks.<name>.outputs.<name>.items.from_env
+schema plugin tasks.<name>.outputs.<name>.items.from_env type string
 schema plugin tasks.<name>.outputs.<name>.items.items
 schema plugin tasks.<name>.outputs.<name>.items.literal
 schema plugin tasks.<name>.outputs.<name>.items.literal type boolean
@@ -1624,8 +1624,8 @@ schema plugin tasks.<name>.steps[].outputs.<name>.items.description
 schema plugin tasks.<name>.steps[].outputs.<name>.items.description type string
 schema plugin tasks.<name>.steps[].outputs.<name>.items.enum
 schema plugin tasks.<name>.steps[].outputs.<name>.items.enum type array
-schema plugin tasks.<name>.steps[].outputs.<name>.items.env
-schema plugin tasks.<name>.steps[].outputs.<name>.items.env type string
+schema plugin tasks.<name>.steps[].outputs.<name>.items.from_env
+schema plugin tasks.<name>.steps[].outputs.<name>.items.from_env type string
 schema plugin tasks.<name>.steps[].outputs.<name>.items.items
 schema plugin tasks.<name>.steps[].outputs.<name>.items.literal
 schema plugin tasks.<name>.steps[].outputs.<name>.items.literal type boolean
@@ -1811,8 +1811,8 @@ schema project inputs.<name>.description
 schema project inputs.<name>.description type string
 schema project inputs.<name>.enum
 schema project inputs.<name>.enum type array
-schema project inputs.<name>.env
-schema project inputs.<name>.env type string
+schema project inputs.<name>.from_env
+schema project inputs.<name>.from_env type string
 schema project inputs.<name>.items
 schema project inputs.<name>.literal
 schema project inputs.<name>.literal type boolean
@@ -1894,7 +1894,6 @@ schema project secrets.<name>.dir
 schema project secrets.<name>.dir type string
 schema project secrets.<name>.env
 schema project secrets.<name>.env type object
-schema project secrets.<name>.env type string
 schema project secrets.<name>.env.<name>
 schema project secrets.<name>.env.<name> type object
 schema project secrets.<name>.env.<name> type string
@@ -1902,6 +1901,8 @@ schema project secrets.<name>.env.<name>.file
 schema project secrets.<name>.env.<name>.file type string
 schema project secrets.<name>.field
 schema project secrets.<name>.field type string
+schema project secrets.<name>.from_env
+schema project secrets.<name>.from_env type string
 schema project secrets.<name>.pass
 schema project secrets.<name>.pass type array
 schema project secrets.<name>.pass[]
@@ -1992,7 +1993,6 @@ schema project stacks.<name>.secrets.<name>.dir
 schema project stacks.<name>.secrets.<name>.dir type string
 schema project stacks.<name>.secrets.<name>.env
 schema project stacks.<name>.secrets.<name>.env type object
-schema project stacks.<name>.secrets.<name>.env type string
 schema project stacks.<name>.secrets.<name>.env.<name>
 schema project stacks.<name>.secrets.<name>.env.<name> type object
 schema project stacks.<name>.secrets.<name>.env.<name> type string
@@ -2000,6 +2000,8 @@ schema project stacks.<name>.secrets.<name>.env.<name>.file
 schema project stacks.<name>.secrets.<name>.env.<name>.file type string
 schema project stacks.<name>.secrets.<name>.field
 schema project stacks.<name>.secrets.<name>.field type string
+schema project stacks.<name>.secrets.<name>.from_env
+schema project stacks.<name>.secrets.<name>.from_env type string
 schema project stacks.<name>.secrets.<name>.pass
 schema project stacks.<name>.secrets.<name>.pass type array
 schema project stacks.<name>.secrets.<name>.pass[]
@@ -2095,8 +2097,8 @@ schema project tasks.<name>.inputs.<name>.description
 schema project tasks.<name>.inputs.<name>.description type string
 schema project tasks.<name>.inputs.<name>.enum
 schema project tasks.<name>.inputs.<name>.enum type array
-schema project tasks.<name>.inputs.<name>.env
-schema project tasks.<name>.inputs.<name>.env type string
+schema project tasks.<name>.inputs.<name>.from_env
+schema project tasks.<name>.inputs.<name>.from_env type string
 schema project tasks.<name>.inputs.<name>.items
 schema project tasks.<name>.inputs.<name>.literal
 schema project tasks.<name>.inputs.<name>.literal type boolean
@@ -2393,8 +2395,8 @@ schema project tasks.<name>.outputs.<name>.items.description
 schema project tasks.<name>.outputs.<name>.items.description type string
 schema project tasks.<name>.outputs.<name>.items.enum
 schema project tasks.<name>.outputs.<name>.items.enum type array
-schema project tasks.<name>.outputs.<name>.items.env
-schema project tasks.<name>.outputs.<name>.items.env type string
+schema project tasks.<name>.outputs.<name>.items.from_env
+schema project tasks.<name>.outputs.<name>.items.from_env type string
 schema project tasks.<name>.outputs.<name>.items.items
 schema project tasks.<name>.outputs.<name>.items.literal
 schema project tasks.<name>.outputs.<name>.items.literal type boolean
@@ -2549,8 +2551,8 @@ schema project tasks.<name>.steps[].outputs.<name>.items.description
 schema project tasks.<name>.steps[].outputs.<name>.items.description type string
 schema project tasks.<name>.steps[].outputs.<name>.items.enum
 schema project tasks.<name>.steps[].outputs.<name>.items.enum type array
-schema project tasks.<name>.steps[].outputs.<name>.items.env
-schema project tasks.<name>.steps[].outputs.<name>.items.env type string
+schema project tasks.<name>.steps[].outputs.<name>.items.from_env
+schema project tasks.<name>.steps[].outputs.<name>.items.from_env type string
 schema project tasks.<name>.steps[].outputs.<name>.items.items
 schema project tasks.<name>.steps[].outputs.<name>.items.literal
 schema project tasks.<name>.steps[].outputs.<name>.items.literal type boolean
@@ -2750,8 +2752,8 @@ schema project units.<name>.outputs.<name>.items.description
 schema project units.<name>.outputs.<name>.items.description type string
 schema project units.<name>.outputs.<name>.items.enum
 schema project units.<name>.outputs.<name>.items.enum type array
-schema project units.<name>.outputs.<name>.items.env
-schema project units.<name>.outputs.<name>.items.env type string
+schema project units.<name>.outputs.<name>.items.from_env
+schema project units.<name>.outputs.<name>.items.from_env type string
 schema project units.<name>.outputs.<name>.items.items
 schema project units.<name>.outputs.<name>.items.literal
 schema project units.<name>.outputs.<name>.items.literal type boolean
@@ -2962,8 +2964,8 @@ schema project units.<name>.tasks.<name>.inputs.<name>.description
 schema project units.<name>.tasks.<name>.inputs.<name>.description type string
 schema project units.<name>.tasks.<name>.inputs.<name>.enum
 schema project units.<name>.tasks.<name>.inputs.<name>.enum type array
-schema project units.<name>.tasks.<name>.inputs.<name>.env
-schema project units.<name>.tasks.<name>.inputs.<name>.env type string
+schema project units.<name>.tasks.<name>.inputs.<name>.from_env
+schema project units.<name>.tasks.<name>.inputs.<name>.from_env type string
 schema project units.<name>.tasks.<name>.inputs.<name>.items
 schema project units.<name>.tasks.<name>.inputs.<name>.literal
 schema project units.<name>.tasks.<name>.inputs.<name>.literal type boolean
@@ -3260,8 +3262,8 @@ schema project units.<name>.tasks.<name>.outputs.<name>.items.description
 schema project units.<name>.tasks.<name>.outputs.<name>.items.description type string
 schema project units.<name>.tasks.<name>.outputs.<name>.items.enum
 schema project units.<name>.tasks.<name>.outputs.<name>.items.enum type array
-schema project units.<name>.tasks.<name>.outputs.<name>.items.env
-schema project units.<name>.tasks.<name>.outputs.<name>.items.env type string
+schema project units.<name>.tasks.<name>.outputs.<name>.items.from_env
+schema project units.<name>.tasks.<name>.outputs.<name>.items.from_env type string
 schema project units.<name>.tasks.<name>.outputs.<name>.items.items
 schema project units.<name>.tasks.<name>.outputs.<name>.items.literal
 schema project units.<name>.tasks.<name>.outputs.<name>.items.literal type boolean
@@ -3416,8 +3418,8 @@ schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.descriptio
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.description type string
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.enum
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.enum type array
-schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.env
-schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.env type string
+schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.from_env
+schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.from_env type string
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.items
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.literal
 schema project units.<name>.tasks.<name>.steps[].outputs.<name>.items.literal type boolean

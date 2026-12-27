@@ -53,14 +53,14 @@ func (e *engine) secretFrom(name string, locals map[string]any) (any, error) {
 	switch {
 	case src.Sops != "":
 		return e.sopsSecret(src, s)
-	case src.EnvName != "":
-		v, ok := e.opts.LookupEnv(src.EnvName)
+	case src.FromEnv != "":
+		v, ok := e.opts.LookupEnv(src.FromEnv)
 		if !ok {
-			return nil, fmt.Errorf("%s is not set", src.EnvName)
+			return nil, fmt.Errorf("%s is not set", src.FromEnv)
 		}
 		return v, nil
 	case e.run == nil:
-		return nil, errors.New("it comes from a program, which runs only in a run; a trigger reads secrets from sops and env")
+		return nil, errors.New("it comes from a program, which runs only in a run; a trigger reads secrets from sops and from_env")
 	case src.Run != nil:
 		// What the program prints is the value, so it stays out of the log.
 		r := e.program(e.ctx, progSpec{label: "secrets." + name, cmd: src.Run, shell: src.Shell, dir: src.Dir, base: dir,

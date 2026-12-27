@@ -4,7 +4,7 @@ daemon:
   listen: 127.0.0.1:7878
 secrets:
   github_hook:
-    env: GITHUB_WEBHOOK_SECRET
+    from_env: GITHUB_WEBHOOK_SECRET
 tasks:
   heartbeat:
     description: Write the time of each beat

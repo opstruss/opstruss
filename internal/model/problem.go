@@ -13,6 +13,8 @@ type Problem struct {
 	Column  int    `json:"column"`
 	Path    string `json:"path,omitempty"`
 	Message string `json:"message"`
+
+	former bool // the file is written for an older OpsTruss
 }
 
 func (p Problem) String() string {
