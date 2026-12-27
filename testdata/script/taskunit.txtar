@@ -54,6 +54,7 @@ exec opstruss state list
 ! stdout default
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 uses:
   stamp: ./plugins/stamp
@@ -62,9 +63,10 @@ uses:
     with: {id: t1}
 tasks:
   stampit:
-    stamp.make: {id: s2}
+    uses: stamp.make
+    with: {id: s2}
   retag:
-    tagged.make: {}
+    uses: tagged.make
   in-dir:
     dir: scripts
     run: [./run.sh]

@@ -283,7 +283,7 @@ func (c *checker) hasInput(name string, pl place) bool {
 
 // fromProgram says whether secret s comes from a program or a task, which
 // only a run starts.
-func fromProgram(s *Secret) bool { return s.Run != nil || len(s.Calls) > 0 }
+func fromProgram(s *Secret) bool { return s.Run != nil || s.Uses != "" }
 
 // programLocal says, as secretLocal does, whether local name reads a
 // secret that comes from a program or a task, or for "", whether a local
@@ -507,8 +507,8 @@ func (c *checker) references() {
 				if len(t.On.Watch) > 1 {
 					wp = at(wp, strconv.Itoa(i))
 				}
-				for call, args := range w.Calls {
-					c.refs(at(wp, call), args, place{kind: "install", global: global})
+				if w.From != nil {
+					c.refs(at(wp, "from", "with"), w.From.With, place{kind: "install", global: global})
 				}
 				for j, it := range w.Paths {
 					c.refs(at(wp, "paths", strconv.Itoa(j)), it.Pattern, place{kind: "install", global: global})
@@ -553,12 +553,9 @@ func (c *checker) references() {
 	}
 	for _, name := range slices.Sorted(maps.Keys(p.Secrets)) {
 		s, path := p.Secrets[name], []string{"secrets", name}
-		values := map[string]any{"sops": s.Sops, "field": s.Field, "env": envValues(s.Env), "run": argv(s.Run), "dir": s.Dir}
+		values := map[string]any{"sops": s.Sops, "field": s.Field, "env": envValues(s.Env), "run": argv(s.Run), "dir": s.Dir, "with": s.With}
 		for _, key := range slices.Sorted(maps.Keys(values)) {
 			c.refs(at(path, key), values[key], place{kind: "secret"})
-		}
-		for _, callee := range slices.Sorted(maps.Keys(s.Calls)) {
-			c.refs(at(path, callee), s.Calls[callee], place{kind: "secret"})
 		}
 	}
 }
@@ -566,10 +563,13 @@ func (c *checker) references() {
 // CallNames are the names of the tasks that t calls by name, itself or in
 // its steps.
 func CallNames(t *Task) []string {
-	names := slices.Collect(maps.Keys(t.Calls))
+	var names []string
+	if t.Uses != "" {
+		names = append(names, t.Uses)
+	}
 	walkSteps(t.Steps, func(s *Step) {
-		for name := range s.Calls {
-			names = append(names, name)
+		if s.Uses != "" {
+			names = append(names, s.Uses)
 		}
 	})
 	slices.Sort(names)
@@ -600,7 +600,7 @@ func (c *checker) taskRefs(path []string, t *Task, global string) {
 	}
 	check := checkPlace(pl)
 	for key, v := range map[string]any{"run": argv(t.Run), "env": envValues(t.Env), "requires": t.Requires.Value(),
-		"if": condition(t.If), "for_each": t.ForEach} {
+		"if": condition(t.If), "for_each": t.ForEach, "with": t.With} {
 		c.refs(at(path, key), v, pl)
 	}
 	c.refs(at(path, "stdin", "value"), stdinValue(t.Stdin), pl)
@@ -610,9 +610,6 @@ func (c *checker) taskRefs(path []string, t *Task, global string) {
 	c.refs(at(path, "failed_when"), condition(t.FailedWhen), check)
 	c.refs(at(path, "changed_when"), condition(t.ChangedWhen), check)
 	c.refs(at(path, "retry", "until"), retryUntil(t.Retry), check)
-	for _, name := range slices.Sorted(maps.Keys(t.Calls)) {
-		c.refs(at(path, name), t.Calls[name], pl)
-	}
 	c.stepRefs(at(path, "steps"), t.Steps, pl)
 	for _, name := range slices.Sorted(maps.Keys(t.Outputs)) {
 		c.refs(at(path, "outputs", name, "value"), t.Outputs[name].Value, pl)
@@ -635,9 +632,6 @@ func (c *checker) stepRefs(path []string, steps []*Step, pl place) {
 			units[j] = u
 		}
 		c.refs(at(sp, "units"), units, sl)
-		for _, name := range slices.Sorted(maps.Keys(s.Calls)) {
-			c.refs(at(sp, name), s.Calls[name], sl)
-		}
 		c.refs(at(sp, "stdin", "value"), stdinValue(s.Stdin), sl)
 		c.refs(at(sp, "for_each"), s.ForEach, pl)
 		c.refs(at(sp, "failed_when"), condition(s.FailedWhen), check)
@@ -750,22 +744,21 @@ func (c *checker) stepOutputs(s *Step) ([]string, bool) {
 		}
 		// What the task of units gives is per unit, in units.
 		return nil, c.unitStep(s)
-	}
-	for name, args := range s.Calls {
-		return c.callOutputs(name, args, map[*Task]bool{})
+	case s.Uses != "":
+		return c.callOutputs(s.Uses, s.With, map[*Task]bool{})
 	}
 	return nil, false
 }
 
-// taskOutputs are the names of the outputs of t: those of its one call,
-// which it passes on, or those it declares.
+// taskOutputs are the names of the outputs of t: those of the task that
+// it uses, which it passes on, or those it declares.
 func (c *checker) taskOutputs(t *Task, seen map[*Task]bool) ([]string, bool) {
 	if t == nil || t.ForEach != nil || seen[t] {
 		return nil, false
 	}
 	seen[t] = true
-	for name, args := range t.Calls {
-		return c.callOutputs(name, args, seen)
+	if t.Uses != "" {
+		return c.callOutputs(t.Uses, t.With, seen)
 	}
 	return slices.Sorted(maps.Keys(t.Outputs)), true
 }

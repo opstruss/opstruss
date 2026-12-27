@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/opstruss/opstruss/internal/model"
 	"github.com/opstruss/opstruss/internal/record"
 	"github.com/opstruss/opstruss/internal/state"
 )
@@ -43,5 +44,23 @@ tasks:
 	}
 	if rec, err := record.Read(old.Dir); err != nil || rec.Reason != "interrupted" {
 		t.Errorf("old run after Fire: %+v, %v", rec, err)
+	}
+}
+
+// TestWatchKeys keeps the key of a watch of a unit and of paths as 0.1
+// made it: a record names the trigger of its run by it, for runs rerun.
+func TestWatchKeys(t *testing.T) {
+	p := &model.Project{Dir: "/srv/shop", File: model.File{Tasks: map[string]*model.Task{"t": {On: &model.Triggers{Watch: []*model.Watch{
+		{Unit: "web", Stream: "stdout"},
+		{Paths: []model.PathItem{{Pattern: "src/**"}, {Pattern: "src/tmp/**", Exclude: true}}, Debounce: "1s"},
+	}}}}}}
+	ts, err := triggersOf(p, "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []string{"fd74d5c4871e1071", "b4eb270973cde7be"} {
+		if ts[i].Key != want {
+			t.Errorf("the key of watch %d is %s, want %s", i, ts[i].Key, want)
+		}
 	}
 }

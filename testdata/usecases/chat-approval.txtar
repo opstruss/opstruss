@@ -148,6 +148,7 @@ sed "s/^\($VM: {.*isolated: \)[a-z]*/\1$v/" "$3" > "$3.yq"
 mv "$3.yq" "$3"
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: ops
 description: Cloud A operations driven from the ops chat
 
@@ -223,7 +224,8 @@ tasks:
         value: ${{ steps.apply.outcome == 'success' }}
     steps:
       - name: Known VM
-        assert:
+        uses: assert
+        with:
           that: inputs.vm in fromYAML(file('vms.yaml'))
           msg: "VM ${{ inputs.vm }} tidak ada di vms.yaml"
       - name: Change desired state
@@ -237,13 +239,15 @@ tasks:
             units: [vms-a]
           - name: Already there
             if: size(units['vms-a'].plan.changes) == 0
-            telegram.send:
+            uses: telegram.send
+            with:
               text: "${{ inputs.vm }} sudah dalam keadaan ${{ inputs.action }}"
           - name: Ask the ops chat
             id: ask
             if: size(units['vms-a'].plan.changes) > 0
             timeout: 30m
-            telegram.ask:
+            uses: telegram.ask
+            with:
               text: |-
                 ${{ inputs.requested_by }} minta ${{ inputs.action }} ${{ inputs.vm }}: ${{ inputs.reason }}
                 ${{ units['vms-a'].plan.summary }}
@@ -259,16 +263,20 @@ tasks:
             if: steps.apply.outcome == 'success'
             block:
               - run: [git, commit, -m, "ops: ${{ inputs.action }} ${{ inputs.vm }}", --, vms.yaml, docs/network.md]
-              - log:
+              - uses: log
+                with:
                   msg: "${{ inputs.action }} ${{ inputs.vm }} disetujui ${{ steps.ask.outputs.by }}"
-              - telegram.send:
+              - uses: telegram.send
+                with:
                   text: "${{ inputs.vm }}: ${{ inputs.action }} selesai, disetujui ${{ steps.ask.outputs.by }}"
           - name: Rejected
             if: steps.ask.outcome == 'success' && !steps.ask.outputs.approved
-            telegram.send:
+            uses: telegram.send
+            with:
               text: "${{ inputs.vm }}: dibatalkan ${{ steps.ask.outputs.by }}"
         rescue:
-          - telegram.send:
+          - uses: telegram.send
+            with:
               text: "${{ inputs.vm }}: tidak diterapkan (plan berubah, waktu habis, atau gagal); kirim ulang"
         always:
           - name: Undo unapplied change
@@ -280,7 +288,7 @@ tasks:
     internal: true
     on:
       watch:
-        telegram.updates: {}
+        from: {uses: telegram.updates}
         if: >-
           has(event.data.message.text) &&
           event.data.message.chat.id == inputs.ops_chat &&
@@ -289,13 +297,15 @@ tasks:
     steps:
       - name: Understand the request
         id: intent
-        agent.intent:
+        uses: agent.intent
+        with:
           message: ${{ event.data.message.text }}
           vms: ${{ file('vms.yaml') }}
           api_key: ${{ secrets.anthropic_key }}
       - name: Not understood
         if: steps.intent.outputs.action == 'unknown'
-        telegram.send:
+        uses: telegram.send
+        with:
           text: "Tidak dimengerti: ${{ steps.intent.outputs.reason }}"
       - name: Change
         if: steps.intent.outputs.action != 'unknown'

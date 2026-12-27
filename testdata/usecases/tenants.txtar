@@ -70,6 +70,7 @@ else
   echo "destroy $TENANT" >> tenants.log
 fi
 -- opstruss.yaml --
+opstruss: "0.2"
 name: platform
 description: One schema and one hostname for each tenant of the admin API
 
@@ -81,7 +82,7 @@ uses:
         Authorization: Bearer ${{ secrets.admin_token }}
 
 secrets:
-  admin_token: {env: ADMIN_TOKEN}
+  admin_token: {from_env: ADMIN_TOKEN}
 
 units:
   tenant:
@@ -112,7 +113,8 @@ tasks:
     steps:
       - name: Health
         id: health
-        admin:
+        uses: admin
+        with:
           url: http://127.0.0.1:19601/tenants/${{ each.value }}/health
           status_code: [200, 503]
 
@@ -121,7 +123,8 @@ tasks:
     steps:
       - name: List the tenants
         id: list
-        admin:
+        uses: admin
+        with:
           url: http://127.0.0.1:19601/tenants
       - name: Check them
         id: check
@@ -129,7 +132,8 @@ tasks:
         with:
           tenants: ${{ steps.list.outputs.body.map(t, t.id) }}
       - name: Keep them for the unit
-        kv:
+        uses: kv
+        with:
           key: tenants
           value: "${{ steps.list.outputs.body.transformMapEntry(i, t, {t.id: {'plan': t.plan}}) }}"
       - name: Bring the units in line
@@ -138,7 +142,8 @@ tasks:
         units: [tenant]
         yes: true                          # a tenant that left is destroyed
       - name: Report
-        admin:
+        uses: admin
+        with:
           method: POST
           url: http://127.0.0.1:19601/reports
           status_code: [201]

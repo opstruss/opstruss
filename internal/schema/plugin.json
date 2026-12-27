@@ -18,10 +18,11 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },
-    "env": {
-      "description": "Variables the plugin asks for, by name or by pattern as in pass:; the project grants them with pass:.",
+    "pass": {
+      "description": "Variables of the environment that the plugin asks for, by name or by pattern such as AWS_*; its programs get those that pass: of the project lets through.",
       "type": "array",
-      "items": { "$ref": "project.json#/$defs/pass/items" }
+      "items": { "$ref": "project.json#/$defs/pass/items" },
+      "x-since": "0.2"
     },
     "state": {
       "description": "Where the state of a unit is: opstruss, the outputs of up in its record, or tool, the files of the tool in the tool directory of the unit; opstruss by default.",

@@ -59,8 +59,9 @@ name: attempts
 removed:
   - {from: resource, destroy: true}
 -- repo/demo/opstruss.plugin.yaml --
+opstruss: "0.2"
 name: demo
-env: [KEEP]
+pass: [KEEP]
 tasks:
   up:
     run: [sh, '${{ opstruss.dir }}/tool.sh', up]

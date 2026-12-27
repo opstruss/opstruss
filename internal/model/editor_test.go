@@ -65,6 +65,7 @@ func editorAccepts(t *testing.T, dir string) {
 
 func TestEditorSchema(t *testing.T) {
 	project := `name: app
+opstruss: "0.2"
 inputs:
   domain: {type: string}
 uses:
@@ -128,19 +129,19 @@ tasks:
 		{"uses: infra.dns\n", "uses: infra.mail\n    with: {host: 1}\n", false},
 		{"uses: infra.dns\n", "uses: a.build\n    with: {file: x, tag: 1}\n", false},
 		{"uses: infra.dns\n", "uses: unknown\n    with: {anything: 1}\n", true},
-		// calls of tasks by name
-		{"    run: [echo]\n", "    a.build: {file: x, tag: 1}\n", false},
-		{"    run: [echo]\n", "    fetch: {url: x, method: 7}\n", false},
-		{"    run: [echo]\n", "    opstruss.http: {url: x, nope: 1}\n", false},
-		{"    run: [echo]\n", "    set: {anything: 1}\n", true},
-		{"      - task: deploy\n", "      - http: {url: x}\n      - log: {msg: hi, level: loud}\n      - task: deploy\n", false},
-		// a key that is neither a key nor a task that resolves is a word
-		// written wrong
+		// with: of a task and a step, by what uses: names
+		{"    run: [echo]\n", "    uses: a.build\n    with: {file: x, tag: 1}\n", false},
+		{"    run: [echo]\n", "    uses: fetch\n    with: {url: x, method: 7}\n", false},
+		{"    run: [echo]\n", "    uses: opstruss.http\n    with: {url: x, nope: 1}\n", false},
+		{"    run: [echo]\n", "    uses: set\n    with: {anything: 1}\n", true},
+		{"      - task: deploy\n", "      - uses: http\n        with: {url: x}\n      - uses: log\n        with: {msg: hi, level: loud}\n      - task: deploy\n", false},
+		// a key of its own is a word written wrong, also one that names a task
+		{"      - task: deploy\n", "      - log: {msg: hi}\n      - task: deploy\n", false},
 		{"      - task: deploy\n", "      - task: deploy\n        retyr: {attempts: 3}\n", false},
 		{"      - task: deploy\n", "      - task: deploy\n        nmae: x\n", false},
 		{"    run: [echo]\n", "    run: [echo]\n    retyr: {attempts: 3}\n", false},
 		{"    run: [echo]\n", "    run: [echo]\n    x-note: kept\n", true},
-		{"      - task: deploy\n", "      - fetch: {url: x}\n      - opstruss.log: {msg: hi}\n      - a.build: {file: x}\n      - task: deploy\n", true},
+		{"      - task: deploy\n", "      - uses: fetch\n        with: {url: x}\n      - uses: opstruss.log\n        with: {msg: hi}\n      - uses: a.build\n        with: {file: x}\n      - task: deploy\n", true},
 		// task: of a step and the triggers of a task
 		{"with: {env: dev}", "with: {env: staging}", false},
 		{"with: {env: dev}", `with: {env: "${{ inputs.domain }}"}`, true},
@@ -228,4 +229,69 @@ tasks:
 	if !again.ModTime().Equal(info.ModTime()) || !os.SameFile(info, again) {
 		t.Error("a load that changed nothing wrote the schema for editors again")
 	}
+}
+
+// TestEditorSchemaUses: uses: offers in each place the names that validate
+// takes there, and with: beside it takes their inputs.
+func TestEditorSchemaUses(t *testing.T) {
+	const project = "opstruss: \"0.2\"\nname: app\nuses:\n  a: ./plugins/a\n  sh: opstruss.command\n  say: opstruss.log\n"
+	dir := write(t, map[string]string{
+		"opstruss.yaml": project,
+		"plugins/a/opstruss.plugin.yaml": "opstruss: \"0.2\"\nname: a\ntasks:\n  lines:\n    inputs: {topic: {type: string}}\n    run: [x]\n" +
+			"  read:\n    inputs: {path: {type: string}}\n    run: [x]\n    outputs: {value: {}}\n" +
+			"  root:\n    sudo: true\n    run: [x]\n    outputs: {value: {}}\n" +
+			"  quiet:\n    uses: log\n    with: {msg: hi}\n",
+	})
+	if got := problems(t, dir, ""); len(got) > 0 {
+		t.Fatalf("unexpected problems:\n%s", strings.Join(got, "\n"))
+	}
+	data, err := os.ReadFile(filepath.Join(dir, EditorSchemaFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := parseYAML(data, EditorSchemaFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		at   []any
+		want []string
+	}{
+		{[]any{"secret"}, []string{"a.read"}},
+		{[]any{"watch", "properties", "from"}, []string{"a.lines", "a.read", "a.root", "command", "sh"}},
+		{[]any{"step"}, append([]string{"a.lines", "a.quiet", "a.read", "a.root", "sh", "say"}, BuiltinTasks...)},
+	} {
+		got := []string{}
+		for _, n := range pick(doc.value, append(append([]any{"$defs"}, tt.at...), "properties", "uses", "anyOf", 0, "enum")...).([]any) {
+			got = append(got, n.(string))
+		}
+		if slices.Sort(tt.want); !slices.Equal(got, tt.want) {
+			t.Errorf("uses: of %v offers %v, want %v", tt.at, got, tt.want)
+		}
+	}
+	s := editorSchema(t, dir)
+	for _, tt := range []struct {
+		text string
+		ok   bool
+	}{
+		{"secrets: {s: {uses: a.read, with: {path: x}}}\n", true},
+		{"secrets: {s: {uses: a.read, with: {nope: x}}}\n", false},
+		{"tasks: {t: {run: [x], on: {watch: {from: {uses: a.lines, with: {topic: x}}}}}}\n", true},
+		{"tasks: {t: {run: [x], on: {watch: {from: {uses: a.lines, with: {nope: x}}}}}}\n", false},
+	} {
+		doc, err := parseYAML([]byte(project+tt.text), "opstruss.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Validate(doc.value); (err == nil) != tt.ok {
+			t.Errorf("%q: want ok %v, got %v", tt.text, tt.ok, err)
+		}
+	}
+
+	// Without a task that gives a value, the schema still compiles.
+	dir = write(t, map[string]string{"opstruss.yaml": "name: app\n"})
+	if got := problems(t, dir, ""); len(got) > 0 {
+		t.Fatal(got)
+	}
+	editorSchema(t, dir)
 }

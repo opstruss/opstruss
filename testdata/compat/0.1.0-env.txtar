@@ -1,0 +1,312 @@
+# What opstruss v0.1.0 darwin/arm64 wrote for a project whose inputs and
+# secret read a variable with env: <NAME>, beside its opstruss.yaml with
+# from_env: for each. No unit runs again, runs rerun runs the task again,
+# and destroy gets the secret and the input that the record holds.
+
+env HOME=$WORK/home
+env OPSTRUSS_AGE_KEY_FILE=$WORK/key.txt
+env TOKEN=fixture-token
+env TARGET=eu
+env WHO=ana
+
+exec opstruss up --yes
+grep -count=1 '^plain$' ran
+grep -count=1 '^reads$' ran
+grep -count=1 '^note$' ran
+exec opstruss runs rerun 20261227T152604Z-27b2d54b
+grep -count=2 '^hello ana$' said
+exec opstruss destroy --yes
+grep '^reads eu$' destroyed
+
+-- .opstruss/runs/default/20261227T152604Z-27b2d54b/events.jsonl --
+{"version":1,"seq":1,"time":"2026-12-27T15:26:04.469Z","run":"20261227T152604Z-27b2d54b","type":"run","level":"info","task":"hello","message":"started","status":"running"}
+{"version":1,"seq":2,"time":"2026-12-27T15:26:04.470Z","run":"20261227T152604Z-27b2d54b","type":"task","level":"info","task":"hello","message":"started","status":"running"}
+{"version":1,"seq":3,"time":"2026-12-27T15:26:04.479Z","run":"20261227T152604Z-27b2d54b","type":"task","level":"info","task":"hello","message":"success","status":"finished","outcome":"success"}
+{"version":1,"seq":4,"time":"2026-12-27T15:26:04.479Z","run":"20261227T152604Z-27b2d54b","type":"run","level":"info","task":"hello","message":"success","status":"finished","outcome":"success","exit_code":0}
+-- .opstruss/runs/default/20261227T152604Z-27b2d54b/record.json --
+{
+  "version": 1,
+  "opstruss": "v0.1.0",
+  "run": "20261227T152604Z-27b2d54b",
+  "project": "envs",
+  "stack": "default",
+  "command": "task",
+  "task": "hello",
+  "trigger": "cli",
+  "user": "fixture",
+  "host": "091e5978fb34ecc10d767b3e69c9ceee",
+  "hostname": "fixture",
+  "pid": 52166,
+  "started": "2026-12-27T15:26:04.466Z",
+  "ended": "2026-12-27T15:26:04.479Z",
+  "status": "finished",
+  "outcome": "success",
+  "exit_code": 0,
+  "replay": {}
+}
+-- .opstruss/runs/default/20261227T152604Z-d0014a0e/events.jsonl --
+{"version":1,"seq":1,"time":"2026-12-27T15:26:04.332Z","run":"20261227T152604Z-d0014a0e","type":"run","level":"info","message":"started","status":"running"}
+{"version":1,"seq":2,"time":"2026-12-27T15:26:04.338Z","run":"20261227T152604Z-d0014a0e","type":"plan","level":"info","address":"default/plain","task":"plan","message":"will run: new","status":"finished","outcome":"success","plan":{"changes":[{"action":"run"}],"digest":"sha256:v1:27033d0fe64e7c541df0ef9e2222c978218e179fcc6f36f3790fcad04307701f","exact":true,"outputs":[],"reason":"new","summary":"will run: new"}}
+{"version":1,"seq":3,"time":"2026-12-27T15:26:04.340Z","run":"20261227T152604Z-d0014a0e","type":"diagnostic","level":"info","message":"made the age key age1wh6qfhtf3wxdwjymv4d72yjfy9fcnazxz3hvkvmfa3aun9heruvsz7lh4h of this machine in ./key.txt; back it up with .opstruss/state/ of each project, since together they are the only way to open its sensitive values"}
+{"version":1,"seq":4,"time":"2026-12-27T15:26:04.353Z","run":"20261227T152604Z-d0014a0e","type":"diagnostic","level":"debug","message":"made the data key of stack default in default/_meta, with age for age1wh6qfhtf3wxdwjymv4d72yjfy9fcnazxz3hvkvmfa3aun9heruvsz7lh4h"}
+{"version":1,"seq":5,"time":"2026-12-27T15:26:04.353Z","run":"20261227T152604Z-d0014a0e","type":"plan","level":"info","address":"default/reads","task":"plan","message":"will run: new","status":"finished","outcome":"success","plan":{"changes":[{"action":"run"}],"digest":"sha256:v1:50474d007b9ccc53b0780b99cb4df600c1660e0b84b4c3fabf4f0b1049750b16","exact":true,"outputs":[],"reason":"new","summary":"will run: new"}}
+{"version":1,"seq":6,"time":"2026-12-27T15:26:04.353Z","run":"20261227T152604Z-d0014a0e","type":"plan","level":"info","address":"default/task","task":"plan","message":"will run: new","status":"finished","outcome":"success","plan":{"changes":[{"action":"run"}],"digest":"sha256:v1:5766cdcdc2cea4b1aef91c549964dc73e0b5a658a5904dde5d157a87d44bd30f","exact":true,"outputs":[],"reason":"new","summary":"will run: new"}}
+{"version":1,"seq":7,"time":"2026-12-27T15:26:04.354Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/plain","task":"up","message":"up: started","status":"running"}
+{"version":1,"seq":8,"time":"2026-12-27T15:26:04.354Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/reads","task":"up","message":"up: started","status":"running"}
+{"version":1,"seq":9,"time":"2026-12-27T15:26:04.354Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/task","task":"up","message":"up: started","status":"running"}
+{"version":1,"seq":10,"time":"2026-12-27T15:26:04.378Z","run":"20261227T152604Z-d0014a0e","type":"task","level":"info","address":"default/task","task":"default/task/note","message":"started","status":"running"}
+{"version":1,"seq":11,"time":"2026-12-27T15:26:04.391Z","run":"20261227T152604Z-d0014a0e","type":"task","level":"info","address":"default/task","task":"default/task/note","message":"success","status":"finished","outcome":"success"}
+{"version":1,"seq":12,"time":"2026-12-27T15:26:04.420Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/plain","task":"up","message":"up: done","status":"finished","outcome":"success"}
+{"version":1,"seq":13,"time":"2026-12-27T15:26:04.430Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/reads","task":"up","message":"up: done","status":"finished","outcome":"success"}
+{"version":1,"seq":14,"time":"2026-12-27T15:26:04.435Z","run":"20261227T152604Z-d0014a0e","type":"unit","level":"info","address":"default/task","task":"up","message":"up: done","status":"finished","outcome":"success"}
+{"version":1,"seq":15,"time":"2026-12-27T15:26:04.436Z","run":"20261227T152604Z-d0014a0e","type":"run","level":"info","message":"success","status":"finished","outcome":"success","exit_code":0}
+-- .opstruss/runs/default/20261227T152604Z-d0014a0e/record.json --
+{
+  "version": 1,
+  "opstruss": "v0.1.0",
+  "run": "20261227T152604Z-d0014a0e",
+  "project": "envs",
+  "stack": "default",
+  "command": "up",
+  "trigger": "cli",
+  "user": "fixture",
+  "host": "091e5978fb34ecc10d767b3e69c9ceee",
+  "hostname": "fixture",
+  "pid": 52155,
+  "started": "2026-12-27T15:26:04.316Z",
+  "ended": "2026-12-27T15:26:04.436Z",
+  "status": "finished",
+  "outcome": "success",
+  "exit_code": 0,
+  "units": {
+    "plain": {
+      "outcome": "success",
+      "changed": true,
+      "plan": "will run: new",
+      "approval": "--yes"
+    },
+    "reads": {
+      "outcome": "success",
+      "changed": true,
+      "plan": "will run: new",
+      "approval": "--yes"
+    },
+    "task": {
+      "outcome": "success",
+      "changed": true,
+      "plan": "will run: new",
+      "approval": "--yes"
+    }
+  },
+  "tasks": {
+    "note": {
+      "outcome": "success"
+    }
+  },
+  "replay": {}
+}
+-- .opstruss/state/default/_meta --
+{
+  "version": 1,
+  "project": "envs",
+  "key": {
+    "age": {
+      "to": [
+        "age1wh6qfhtf3wxdwjymv4d72yjfy9fcnazxz3hvkvmfa3aun9heruvsz7lh4h"
+      ],
+      "data": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4Q2kybVFzNldDSU0xTkUy\nUEV5VDJhRmJBRndnenRuVWZFT2RGdHJCSzFRCkhsM3ZTakNRNkh3dkh0K1Y2STlR\nbFRMK3dtV2lWTnhsZEJsaExUZHF2VUEKLS0tIGw0N2NpVWEyUlkyY2pPK2JVT3M3\nTjVpenBocVhkVUJYeU9pNEhGQWVRT2cKY6k4ef2BqG+T4hOMckJlVXdrEtymM0dF\nTQDS3lXbm7UWxW4POm4/tYnfuujNT1TTg6bLxiHrL6zP0zm7nAjccw==\n-----END AGE ENCRYPTED FILE-----\n"
+    }
+  }
+}
+-- .opstruss/state/default/_meta.lock --
+-- .opstruss/state/default/plain/state.backup.json --
+{
+  "version": 1,
+  "id": "4ca92c80",
+  "state_key": "default/plain.4ca92c80",
+  "address": "default/plain",
+  "pending": {
+    "op": "up",
+    "run": "20261227T152604Z-d0014a0e",
+    "holder": {
+      "version": 1,
+      "run": "20261227T152604Z-d0014a0e",
+      "host": "091e5978fb34ecc10d767b3e69c9ceee",
+      "hostname": "fixture",
+      "user": "fixture",
+      "pid": 52155,
+      "start": "1798385164.176784",
+      "started": "2026-12-27T15:26:04.261492Z",
+      "since": "2026-12-27T15:26:04Z"
+    },
+    "approval": "--yes",
+    "digest": "sha256:v1:27033d0fe64e7c541df0ef9e2222c978218e179fcc6f36f3790fcad04307701f"
+  }
+}
+-- .opstruss/state/default/plain/state.json --
+{
+  "version": 1,
+  "id": "4ca92c80",
+  "state_key": "default/plain.4ca92c80",
+  "address": "default/plain",
+  "kind": "run",
+  "digest": "sha256:v1:27033d0fe64e7c541df0ef9e2222c978218e179fcc6f36f3790fcad04307701f",
+  "parts": {
+    "kind": "5e87f618bd8837e8",
+    "run": "47fb21d4d53c37d8",
+    "shell": "fa1e0f6ff058c78b"
+  },
+  "run": "20261227T152604Z-d0014a0e",
+  "updated": "2026-12-27T15:26:04Z"
+}
+-- .opstruss/state/default/plain/state.lock --
+-- .opstruss/state/default/reads/state.backup.json --
+{
+  "version": 1,
+  "id": "2e4ad31f",
+  "state_key": "default/reads.2e4ad31f",
+  "address": "default/reads",
+  "pending": {
+    "op": "up",
+    "run": "20261227T152604Z-d0014a0e",
+    "holder": {
+      "version": 1,
+      "run": "20261227T152604Z-d0014a0e",
+      "host": "091e5978fb34ecc10d767b3e69c9ceee",
+      "hostname": "fixture",
+      "user": "fixture",
+      "pid": 52155,
+      "start": "1798385164.176784",
+      "started": "2026-12-27T15:26:04.261492Z",
+      "since": "2026-12-27T15:26:04Z"
+    },
+    "approval": "--yes",
+    "digest": "sha256:v1:50474d007b9ccc53b0780b99cb4df600c1660e0b84b4c3fabf4f0b1049750b16",
+    "destroy": {
+      "run": "test \"$TOKEN\" = fixture-token && echo \"reads $TARGET\" >> destroyed",
+      "dir": ".",
+      "env": {
+        "TARGET": "eu"
+      }
+    },
+    "sensitive": {
+      "destroy.env": {
+        "TOKEN": "enc:v1:QNP2Tut2eTMaaKb+g4pXUoWqEQJT+u2hj8cNnKL3t9flFaldu9piHMdnlXE="
+      }
+    }
+  }
+}
+-- .opstruss/state/default/reads/state.json --
+{
+  "version": 1,
+  "id": "2e4ad31f",
+  "state_key": "default/reads.2e4ad31f",
+  "address": "default/reads",
+  "kind": "run",
+  "destroy": {
+    "run": "test \"$TOKEN\" = fixture-token && echo \"reads $TARGET\" >> destroyed",
+    "dir": ".",
+    "env": {
+      "TARGET": "eu"
+    }
+  },
+  "sensitive": {
+    "destroy.env": {
+      "TOKEN": "enc:v1:xGgxm7MpHekilbuLr63p5FrYcaP5n5aOWM2IbYA/03RHJOf/yf94qBPk7sM="
+    }
+  },
+  "digest": "sha256:v1:50474d007b9ccc53b0780b99cb4df600c1660e0b84b4c3fabf4f0b1049750b16",
+  "parts": {
+    "env.TARGET": "4443ec7de0711b82",
+    "env.TOKEN": "c0ee2dc78d994b18",
+    "kind": "5e87f618bd8837e8",
+    "run": "e8c26cbfc078ab5f",
+    "shell": "fa1e0f6ff058c78b"
+  },
+  "run": "20261227T152604Z-d0014a0e",
+  "updated": "2026-12-27T15:26:04Z"
+}
+-- .opstruss/state/default/reads/state.lock --
+-- .opstruss/state/default/task/state.backup.json --
+{
+  "version": 1,
+  "id": "17deec54",
+  "state_key": "default/task.17deec54",
+  "address": "default/task",
+  "pending": {
+    "op": "up",
+    "run": "20261227T152604Z-d0014a0e",
+    "holder": {
+      "version": 1,
+      "run": "20261227T152604Z-d0014a0e",
+      "host": "091e5978fb34ecc10d767b3e69c9ceee",
+      "hostname": "fixture",
+      "user": "fixture",
+      "pid": 52155,
+      "start": "1798385164.176784",
+      "started": "2026-12-27T15:26:04.261492Z",
+      "since": "2026-12-27T15:26:04Z"
+    },
+    "approval": "--yes",
+    "digest": "sha256:v1:5766cdcdc2cea4b1aef91c549964dc73e0b5a658a5904dde5d157a87d44bd30f",
+    "source": {
+      "uses": "note"
+    }
+  }
+}
+-- .opstruss/state/default/task/state.json --
+{
+  "version": 1,
+  "id": "17deec54",
+  "state_key": "default/task.17deec54",
+  "address": "default/task",
+  "kind": "uses",
+  "source": {
+    "uses": "note"
+  },
+  "digest": "sha256:v1:5766cdcdc2cea4b1aef91c549964dc73e0b5a658a5904dde5d157a87d44bd30f",
+  "parts": {
+    "kind": "b9ce06a01002b74d",
+    "run": "4f53cda18c2baa0c",
+    "source": "b83f4fdafc43b3f9",
+    "task": "86a431bb16ad4fc7",
+    "uses": "86a431bb16ad4fc7"
+  },
+  "run": "20261227T152604Z-d0014a0e",
+  "updated": "2026-12-27T15:26:04Z"
+}
+-- .opstruss/state/default/task/state.lock --
+-- .opstruss/tasks/default/hello.lock --
+-- key.txt --
+# created: 2026-12-27T23:26:04+08:00
+# public key: age1wh6qfhtf3wxdwjymv4d72yjfy9fcnazxz3hvkvmfa3aun9heruvsz7lh4h
+AGE-SECRET-KEY-1DGYERH7HW6CJJXUG88QSC2EL86ZJQKW6CL0PUSYNK7D8PL8MWVMSPFFKDU
+-- opstruss.yaml --
+opstruss: "0.2"
+name: envs
+inputs:
+  target: {type: string, from_env: TARGET}
+secrets:
+  token: {from_env: TOKEN}
+units:
+  plain:
+    run: echo plain >> ran
+  reads:
+    run: echo reads >> ran
+    env: {TOKEN: "${{ secrets.token }}", TARGET: "${{ inputs.target }}"}
+    destroy: test "$TOKEN" = fixture-token && echo "reads $TARGET" >> destroyed
+  task:
+    uses: note
+tasks:
+  note:
+    run: echo note >> ran
+  hello:
+    inputs:
+      who: {type: string, from_env: WHO}
+    run: echo "hello $INPUT_WHO" >> said
+-- ran --
+plain
+reads
+note
+-- said --
+hello ana

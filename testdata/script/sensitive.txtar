@@ -95,12 +95,13 @@ stdout 'auth: ''\*\*\*'''
 ! stdout s3cr3t
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 inputs:
   token:
     type: string
     sensitive: true
-    env: TOKEN
+    from_env: TOKEN
 locals:
   auth: Bearer ${{ inputs.token }}
 tasks:
@@ -109,17 +110,19 @@ tasks:
       key:
         type: string
         sensitive: true
-        env: KEY
+        from_env: KEY
         pattern: ^k-
     steps:
       - name: echo
         run: echo "token=$T key=$K"
         env: {T: '${{ inputs.token }}', K: '${{ inputs.key }}'}
       - id: b64
-        set: {v: '${{ base64.encode(bytes(inputs.token)) }}'}
+        uses: set
+        with: {v: '${{ base64.encode(bytes(inputs.token)) }}'}
       - run: echo "derived $B"
         env: {B: '${{ steps.b64.outputs.v }}'}
-      - log: {msg: 'the token is ${{ inputs.token }}'}
+      - uses: log
+        with: {msg: 'the token is ${{ inputs.token }}'}
       - id: url
         run: printf 'https://user:%s@example.com' "$T"
         env: {T: '${{ locals.auth }}'}
@@ -142,7 +145,7 @@ tasks:
       - run: [echo, '${{ steps.get.outputs.secret }}']
   literal:
     inputs:
-      word: {type: string, sensitive: true, env: WORD}
+      word: {type: string, sensitive: true, from_env: WORD}
     steps:
       - run: [sh, -c, 'echo "has $0"', plainword]
         env: {W: '${{ inputs.word }}'}
@@ -171,12 +174,15 @@ tasks:
       ana: {name: Andriani, token: '${{ inputs.token }}'}
     run: [echo, hello, '${{ each.value.name }}']
   keep:
-    write:
+    uses: write
+    with:
       path: secret.txt
       content: ${{ inputs.token }}
   memo:
-    kv: {key: token, value: '${{ inputs.token }}'}
+    uses: kv
+    with: {key: token, value: '${{ inputs.token }}'}
   each:
     steps:
-      - set: {x: 1}
+      - uses: set
+        with: {x: 1}
         for_each: ${{ [inputs.token] }}

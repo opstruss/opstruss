@@ -90,11 +90,12 @@ stdout '^default/app \| destroy \*\*\*$'
 -- yes --
 yes
 -- opstruss.yaml --
+opstruss: "0.2"
 name: canary
 inputs:
   rev: {type: string, default: '0'}
 secrets:
-  canary: {env: CANARY}
+  canary: {from_env: CANARY}
   pem:
     run: printf 'PEMa1b2c3d4\nPEMe5f6g7h8\nPEMi9j0k1l2\n'
 outputs:
@@ -124,10 +125,14 @@ units:
       n: {type: integer}
 tasks:
   remember:
-    kv: {key: k, value: '${{ secrets.canary }}'}
+    uses: kv
+    with: {key: k, value: '${{ secrets.canary }}'}
   recall:
-    log: {msg: "recalled ${{ kv('k') }}"}
+    uses: log
+    with: {msg: "recalled ${{ kv('k') }}"}
   check:
-    assert: {that: false, msg: 'bad ${{ secrets.canary }}'}
+    uses: assert
+    with: {that: false, msg: 'bad ${{ secrets.canary }}'}
   convert:
-    set: {n: '${{ int(secrets.canary) }}'}
+    uses: set
+    with: {n: '${{ int(secrets.canary) }}'}

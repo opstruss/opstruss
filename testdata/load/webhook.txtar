@@ -16,9 +16,10 @@ stdout '^200 [0-9]+ 503 [0-9]+ other 0'
 exec opstruss stop
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: load
 inputs:
-  hook: {type: string, env: HOOK}
+  hook: {type: string, from_env: HOOK}
 daemon:
   listen: 127.0.0.1:0
 tasks:

@@ -1,4 +1,4 @@
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 units:
   site:
@@ -24,10 +24,12 @@ tasks:
           - name: tag
             run: [echo, "tagged v${{ inputs.version }}"]
         rescue:
-          - log:
+          - uses: log
+            with:
               msg: release ${{ inputs.version }} failed; the site is as up left it
               level: error
-          - assert:
+          - uses: assert
+            with:
               that: "false"
               msg: the release failed
         always:

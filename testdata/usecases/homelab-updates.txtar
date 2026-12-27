@@ -102,6 +102,7 @@ services:
     image: vaultwarden/server:latest
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: homelab
 description: Weekly container updates with a VM snapshot and per-stack rollback
 
@@ -170,25 +171,29 @@ tasks:
         units: [stack]
       - name: Stacks to update
         id: todo
-        set:
+        uses: set
+        with:
           stacks: "${{ inputs.stacks.filter(s, size(steps.plan.units['stack[' + s + ']'].plan.changes) > 0) }}"
       - name: Nothing to do
         if: size(steps.todo.outputs.stacks) == 0
-        ntfy:
+        uses: ntfy
+        with:
           body: Tidak ada image baru minggu ini
       - name: Update
         if: size(steps.todo.outputs.stacks) > 0
         block:
           - name: Snapshot the VM
             id: snap
-            proxmox:
+            uses: proxmox
+            with:
               method: POST
               url: ${{ inputs.pve }}/qemu/${{ inputs.vmid }}/snapshot
               body:
                 snapname: auto-${{ opstruss.time.strftime('%Y%m%d', 'Asia/Jakarta') }}
                 description: sebelum update ${{ steps.todo.outputs.stacks.join(', ') }}
           - name: Snapshot finished
-            proxmox:
+            uses: proxmox
+            with:
               url: ${{ inputs.pve }}/tasks/${{ steps.snap.outputs.body.data }}/status
             retry:
               attempts: 30
@@ -196,7 +201,8 @@ tasks:
               until: outputs.body.data.status == 'stopped'
           - name: Remember current digests
             for_each: ${{ steps.todo.outputs.stacks }}
-            kv:
+            uses: kv
+            with:
               key: rollback.${{ each.value }}
               value: ${{ units.stack[each.value].outputs.images }}   # service → digest sebelum update
           - name: Each stack
@@ -207,16 +213,19 @@ tasks:
             with:
               name: ${{ each.value }}
           - name: Report
-            ntfy:
+            uses: ntfy
+            with:
               body: "${{ steps.each.transformList(s, r, s + ': ' + (r.outcome == 'success' ? r.outputs.result : 'gagal')).join(', ') }}"
       - name: Snapshots
         id: snaps
-        proxmox:
+        uses: proxmox
+        with:
           url: ${{ inputs.pve }}/qemu/${{ inputs.vmid }}/snapshot
       - name: Remove old snapshots
         for_each: "${{ steps.snaps.outputs.body.data.filter(s, s.name.startsWith('auto-') && int(opstruss.time) - s.snaptime > inputs.keep_days * 86400).map(s, s.name) }}"
         continue_on_error: true
-        proxmox:
+        uses: proxmox
+        with:
           method: DELETE
           url: ${{ inputs.pve }}/qemu/${{ inputs.vmid }}/snapshot/${{ each.value }}
 
@@ -237,7 +246,8 @@ tasks:
           - task: up
             units: ["stack[${{ inputs.name }}]"]   # [name] adalah key instance, bukan glob
           - name: Healthy
-            http:
+            uses: http
+            with:
               url: ${{ inputs.stacks[inputs.name].health }}
             retry:
               attempts: 12
@@ -245,13 +255,15 @@ tasks:
               until: outputs.status == 200   # juga dinilai saat koneksi ditolak
         rescue:
           - name: Pin the old digests
-            kv:
+            uses: kv
+            with:
               key: pin.${{ inputs.name }}
               value: ${{ kv('rollback.' + inputs.name) }}
           - name: Roll back
             task: up
             units: ["stack[${{ inputs.name }}]"]
-          - ntfy:
+          - uses: ntfy
+            with:
               body: "${{ inputs.name }}: gagal health check, kembali ke digest lama. Sesudah diperbaiki: opstruss unpin --name ${{ inputs.name }}"
 
   unpin:
@@ -261,7 +273,8 @@ tasks:
         type: string
         required: true
     steps:
-      - kv:
+      - uses: kv
+        with:
           key: pin.${{ inputs.name }}
           value: null
       - task: up

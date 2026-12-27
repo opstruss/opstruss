@@ -134,8 +134,8 @@ A program starts from a clean environment: `PATH`, with the binaries of
 the plugin first, `HOME`, `USER`, `LANG`, `LC_*`, `TZ`, `TMPDIR`, `TERM`,
 the proxy variables, `SSL_CERT_*`, and `SSH_AUTH_SOCK`. To that come the
 variables that `env:` sets, and those of the environment of OpsTruss that
-`pass:` lets through; for a plugin, only those that its `env:` asks for,
-by name or by pattern. `OPSTRUSS_*` and `INPUT_*` come only from
+`pass:` lets through; for a plugin, only those that its own `pass:` asks
+for, by name or by pattern. `OPSTRUSS_*` and `INPUT_*` come only from
 OpsTruss: `env:` cannot set them and `pass:` never passes them.
 
 The output of a program is a pipe, not a terminal, so most tools leave

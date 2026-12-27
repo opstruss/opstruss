@@ -26,6 +26,7 @@ stdout '^default/probe: error: with: a sensitive value cannot be an item of argv
 ! exists received
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 inputs:
   secret: {type: string, sensitive: true, default: fixture-secret-value}
@@ -35,7 +36,8 @@ tasks:
     inputs:
       value: {type: string}
     steps:
-      - write: {path: kept.txt, content: '${{ inputs.value }}'}
+      - uses: write
+        with: {path: kept.txt, content: '${{ inputs.value }}'}
     outputs:
       echo: {value: '${{ inputs.value }}'}
 units:

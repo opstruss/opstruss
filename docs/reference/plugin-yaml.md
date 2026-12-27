@@ -18,7 +18,7 @@ Keys that start with x- are left for your own use.
 | `description` | string | What the plugin does. |
 | `opstruss` | string | The oldest OpsTruss version that reads this file, as MAJOR.MINOR. |
 | `requires` | list of string | Programs that must be in PATH for every task of the plugin. |
-| `env` | list of string | Variables the plugin asks for, by name or by pattern as in pass:; the project grants them with pass:. |
+| `pass` (since 0.2) | list of string | Variables of the environment that the plugin asks for, by name or by pattern such as AWS\_\*; its programs get those that pass: of the project lets through. |
 | `state` | one of `opstruss`, `tool` | Where the state of a unit is: opstruss, the outputs of up in its record, or tool, the files of the tool in the tool directory of the unit; opstruss by default. |
 | `inputs` | map of [Input](opstruss-yaml#input) | Inputs of the units that use the plugin, which their with: gives, read by every task. |
 | `outputs` | `tool` or map of [Output](opstruss-yaml#output) | Outputs that up writes, or tool when the code of the user in the tool names them. |

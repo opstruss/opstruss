@@ -14,7 +14,7 @@ stderr 'step b1 has no field raw; a step has outcome, changed, outputs, and unit
 stderr 'step b1 has no field outcom; a step has outcome, changed, outputs, and units; did you mean outcome'
 stderr 'step b1 has no output toJSON; it gives exit_code, stderr, stdout; toJSON is a function: toJSON\(steps.b1.outputs\)'
 stderr 'step w has no output pth; it gives path; did you mean path'
-stderr 'an expression reads no environment variable; give it to an input or a secret with env: HOME, and read inputs.<name> or secrets.<name>'
+stderr 'an expression reads no environment variable; give it to an input or a secret with from_env: HOME, and read inputs.<name> or secrets.<name>'
 ! stderr 'token recognition'
 stderr 'write steps\[.my-step.\] for a name with -, which steps.my-step reads as a minus'
 ! stderr 'undeclared reference'
@@ -117,6 +117,7 @@ tasks:
   greet:
     run: echo hi
 -- bad.yaml --
+opstruss: "0.2"
 name: shop
 tasks:
   b:
@@ -127,7 +128,8 @@ tasks:
       - run: [echo, "${{ steps.b1.outcom }}"]
       - run: [echo, "${{ steps.b1.outputs.toJSON }}"]
       - id: w
-        write: {path: out.txt, content: hi}
+        uses: write
+        with: {path: out.txt, content: hi}
       - run: [echo, "${{ steps.w.outputs.pth }}"]
       - run: [echo, "${{ $HOME }}"]
       - run: [echo, "${{ steps.my-step.outputs.stdout }}"]
@@ -140,6 +142,7 @@ tasks:
     rescue:
       - run: [echo, rescued]
 -- good.yaml --
+opstruss: "0.2"
 name: shop
 tasks:
   deploy:
@@ -158,7 +161,8 @@ tasks:
   deep:
     steps:
       - id: s
-        set: {m: {a: 1, c: 2}}
+        uses: set
+        with: {m: {a: 1, c: 2}}
       - id: read
         run: [echo, "${{ steps.s.outputs.m.b }}"]
   fine:

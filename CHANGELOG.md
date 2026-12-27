@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), wit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- A step, a task of one call, and a secret name the task that they call in `uses:` and give its inputs in `with:`: write `uses: log` and `with: {msg: hi}` for `log: {msg: hi}`, and `uses: vault.read` for `vault.read:`. A `watch` names the program that it reads in `from:`, as `from: {uses: mqtt.subscribe, with: {topic: alerts}}`. `task:` stays as it is ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- `env:` is always a map of variables for a program. An input and a secret that read a variable write `from_env: <NAME>` for `env: <NAME>`, and a plugin asks for variables in its `opstruss.plugin.yaml` with `pass: [<NAME>]` for `env: [<NAME>]`; `pass:` in a project stays as it is ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- Each `opstruss.yaml` and `opstruss.plugin.yaml` that writes one of these needs `opstruss: "0.2"`, also when a file of its `include:` writes it, since an included file takes the level of the file that includes it and has none of its own; `validate` names what to write for each old form ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- Move to `github.com/opstruss/catalog@v0.2` together with this version: 7 of its plugins at `v0.1`, such as `tofu`, `terraform`, and `compose`, ask with `env:`, which this version refuses, and those at `v0.2` need OpsTruss 0.2. `opstruss uses update` does not leave `v0.1`; write the new ref in `uses:` ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- A unit that uses a task of the project runs once more when you rewrite a call, or an input that reads a variable, in that task, since the digest of the unit holds the task as written. So does each unit that uses a plugin of the catalog after the move to `v0.2`, or a plugin of your own whose manifest you change, since the digest holds every file of the plugin. The move of a secret or of an input of the project to `from_env:` runs no unit again ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- `opstruss:` is written in `opstruss.yaml`, `opstruss.plugin.yaml`, and `opstruss.catalog.yaml` as text: one that a YAML merge key or an alias gives is refused, since it went unchecked, and a file for a later OpsTruss read as if it were for this one. Merge keys and aliases stay for everything else ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- `opstruss runs rerun` refuses a run that a `watch` of a program made before you rewrite it, as after any other change to that trigger ([#44](https://github.com/opstruss/opstruss/pull/44)).
+
+### Changed
+
+- A key that a step, a task, a secret, or a `watch` does not know is an unknown key, with a suggestion, also in an editor with only the published schema, rather than a call of a task that is not there ([#44](https://github.com/opstruss/opstruss/pull/44)).
+- A name in `uses:` may be the same as a key of a step or a task, such as `retry`, since names are no longer keys ([#44](https://github.com/opstruss/opstruss/pull/44)).
+
 ## [0.1.0] - 2026-12-27
 
 ### Upgrade notes

@@ -289,9 +289,9 @@ func credentialHint(names []string) string {
 	case 0:
 		return ""
 	case 1:
-		return fmt.Sprintf("; if %s is a credential that changes, give it with secrets: (env: %s) and env:, not pass:", creds[0], creds[0])
+		return fmt.Sprintf("; if %s is a credential that changes, give it with secrets: (from_env: %s) and env:, not pass:", creds[0], creds[0])
 	}
-	return fmt.Sprintf("; if %s are credentials that change, give each with secrets: (env: <name>) and env:, not pass:", strings.Join(creds, " and "))
+	return fmt.Sprintf("; if %s are credentials that change, give each with secrets: (from_env: <name>) and env:, not pass:", strings.Join(creds, " and "))
 }
 
 // missing says which program of requires: is not in PATH.

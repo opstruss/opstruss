@@ -21,7 +21,7 @@ exec git -C repo commit -qm invalid
 exec git -C repo tag -f v1
 ! exec opstruss uses update site
 stderr 'remote components cannot grant approval'
-stderr 'env: of an input is for the files of the project'
+stderr 'from_env: of an input is for the files of the project'
 cmp opstruss.lock before.lock
 
 # Relative uses cannot leave the snapshot to turn into trusted local code.
@@ -41,6 +41,7 @@ exec opstruss validate
 stdout '^valid$'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: trust
 uses:
   site: github.com/opstruss/catalog/component@v1
@@ -54,6 +55,7 @@ units:
   site:
     uses: ./repo/component
 -- repo/component/opstruss.yaml --
+opstruss: "0.2"
 include: [permissions.yaml]
 units:
   check:
@@ -76,7 +78,7 @@ units:
     run: 'test "$GRANTED_A" = allowed-a && test -z "$GRANTED_B" && test -z "$DENIED" && echo nested-intersection'
 -- invalid.yaml --
 inputs:
-  unsafe: {type: string, env: DENIED}
+  unsafe: {type: string, from_env: DENIED}
 tasks:
   unsafe:
     approval: auto
@@ -88,8 +90,9 @@ units:
   escape:
     uses: ../../../outside
 -- trusted.yaml --
+opstruss: "0.2"
 inputs:
-  local: {type: string, env: DENIED}
+  local: {type: string, from_env: DENIED}
 units:
   command:
     run: [echo, trusted]

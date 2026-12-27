@@ -1,10 +1,10 @@
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 stacks:
   dev: {}
   prod: {}
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
 units:
   #region site
   site:

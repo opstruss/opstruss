@@ -1,0 +1,94 @@
+# An input and a secret read a variable of the environment with from_env:,
+# and what a secret reads stays out of the log and --json. A plugin gets a
+# variable that its pass: asks for and that of the project lets through,
+# never one that only one of them names. A package from git written for an
+# older OpsTruss fails with the name in uses: whose version to change.
+
+env HOME=$WORK/home
+env TARGET=eu
+env TOKEN=canary-4242
+env A=a-value
+env B=b-value
+env C=c-value
+
+exec opstruss up --yes
+stdout '^default/show \| target=eu token=\*\*\* size=4$'
+stdout '^default/asks \| a=a-value b=none c=none$'
+stdout '^default/bare \| a=none b=none c=none$'
+! stdout canary
+exec opstruss up --yes --force --json
+stdout 'target=eu token=\*\*\*'
+! stdout canary
+exec opstruss explain --json
+stdout '"from": "env"'
+
+! exec env -u TOKEN opstruss up --yes --force show
+stdout 'secret token: TOKEN is not set'
+
+cd git
+sourcerepo repo
+! exec opstruss validate
+stderr '^github.com/opstruss/catalog@v0.1/old/opstruss.plugin.yaml:2:1: env: a plugin asks for variables in pass: since 0.2, not env:; write pass: \[TOKEN\]; ops in uses: names a version for an older OpsTruss, so name a later one there$'
+stderr '^github.com/opstruss/catalog@v0.1/older/opstruss.plugin.yaml:2:1: env: .*; ops in uses: names a version for an older OpsTruss, so name a later one there$'
+stderr '^github.com/opstruss/catalog@v0.1/site/opstruss.yaml:3:5: tasks.t.log: log is called with uses: since 0.2; write uses: log and its inputs in with:; site in uses: names a version'
+stderr '^github.com/opstruss/catalog@v0.1/site/opstruss.yaml:5:11: inputs.token.env: an input of a plugin, or of a component from git, reads no variable; the project that uses it gives the value through with:$'
+cp direct.yaml opstruss.yaml
+! exec opstruss validate
+stderr '^github.com/opstruss/catalog@v0.1/old/opstruss.plugin.yaml:2:1: env: .*; github.com/opstruss/catalog/old@v0.1 in uses: names a version'
+
+-- opstruss.yaml --
+opstruss: "0.2"
+name: shop
+inputs:
+  target: {type: string, from_env: TARGET}
+secrets:
+  token: {from_env: TOKEN}
+  team:
+    run: echo "$TEAM"
+    env: {TEAM: team}
+uses:
+  asks: {source: ./plugins/asks, pass: [A, B]}
+  bare: ./plugins/asks
+units:
+  show:
+    run: echo "target=$T token=$TOKEN size=${#TEAM}"
+    env: {T: "${{ inputs.target }}", TOKEN: "${{ secrets.token }}", TEAM: "${{ secrets.team }}"}
+  asks: {uses: asks}
+  bare: {uses: bare}
+-- plugins/asks/opstruss.plugin.yaml --
+opstruss: "0.2"
+name: asks
+pass: [A, C]
+tasks:
+  up:
+    run: echo "a=${A:-none} b=${B:-none} c=${C:-none}"
+-- git/opstruss.yaml --
+name: shop
+uses:
+  ops: github.com/opstruss/catalog@v0.1
+  alias: ops.old
+  site: github.com/opstruss/catalog/site@v0.1
+units:
+  one: {uses: alias}
+  two: {uses: ops.older}
+  three: {uses: site}
+-- git/direct.yaml --
+name: shop
+units:
+  one: {uses: github.com/opstruss/catalog/old@v0.1}
+-- git/repo/old/opstruss.plugin.yaml --
+name: old
+env: [TOKEN]
+tasks:
+  up: {run: ["true"]}
+-- git/repo/older/opstruss.plugin.yaml --
+name: older
+env: ['*']
+tasks:
+  up: {run: ["true"]}
+-- git/repo/site/opstruss.yaml --
+tasks:
+  t:
+    log: {msg: hi}
+inputs:
+  token: {env: TOKEN}

@@ -1,7 +1,7 @@
-opstruss: "0.1"
+opstruss: "0.2"
 name: infra
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
   tofu:
     source: ops.tofu
     pass: [AWS_PROFILE, AWS_REGION, CLOUDFLARE_*, TF_VAR_*]

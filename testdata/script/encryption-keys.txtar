@@ -104,9 +104,10 @@ exec opstruss state pull _meta
 stdout '"sops": \{'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 secrets:
-  token: {env: TOKEN}
+  token: {from_env: TOKEN}
 units:
   api:
     run: echo "deploying with $T"

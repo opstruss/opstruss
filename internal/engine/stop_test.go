@@ -70,6 +70,7 @@ func interrupt(t *testing.T, dir string, op func(context.Context) (*Result, erro
 func TestStopWhere(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	units := `name: where
+opstruss: "0.2"
 uses:
   p: ./p
 units:
@@ -91,11 +92,13 @@ units:
       - run: ` + heldRun("unit-step") + `
   one:
     stop: {signal: SIGTERM}
-    p.show: {name: one-call}
+    uses: p.show
+    with: {name: one-call}
   calls:
     stop: {signal: SIGHUP}
     steps:
-      - p.show: {name: step-call}
+      - uses: p.show
+        with: {name: step-call}
 `
 	project := writeProject(t, map[string]string{
 		"opstruss.yaml": units + tasks,

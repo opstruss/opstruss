@@ -104,7 +104,7 @@ An input: its type, its default, and the checks of its value.
 | `description` | string | What the input is for, which help shows. |
 | `required` | boolean | Whether the input must be given. |
 | `default` | any | The value when none is given. |
-| `env` | string | A variable of the environment that gives the value; only in the files of a project. |
+| `from_env` (since 0.2) | string | A variable of the environment that gives the value; only in the files of a project. |
 | `enum` | array | The values allowed. |
 | `pattern` | string | A regular expression that a string must match. |
 | `minimum` | number | The smallest number allowed. |
@@ -175,24 +175,25 @@ Where the state of a stack is kept: local, in .opstruss/state/, or a plugin back
 | Key | Type | Description |
 |---|---|---|
 | `uses` (required) | string | The plugin of the backend: a source, or a name in uses:, pinned in opstruss.lock. |
-| `with` | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only. |
+| `with` | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or from\_env, and locals of those only. |
 | `pass` | list of string | Variables of the environment that the backend plugin gets. |
 
 ## Secret {#secret}
 
-One source: sops, env, run, or a call of a plugin task whose output is value.
+One source: sops, from\_env, run, or uses, a task of a plugin whose output is value.
 
 | Key | Type | Description |
 |---|---|---|
 | `sops` | string | A file encrypted with sops, relative to this file; a dotenv, JSON, or YAML file is a map. |
 | `field` | string | One field of the decrypted file, as a dotted path. |
-| `env` | string or map of string or [Env](#env) | The variable of the environment that holds the secret, or, with run:, variables for its program. |
+| `from_env` (since 0.2) | string | The variable of the environment that holds the secret. |
+| `env` | map of string or [Env](#env) | Variables set for the program of run: or of the task. |
 | `run` | string or list of string | A program whose standard output is the secret, such as op read. |
-| `pass` | list of string | Variables of the environment that the program of run: gets. |
+| `uses` (since 0.2) | string | The task of a plugin whose output value is the secret, as &lt;name in uses:&gt;.&lt;task&gt;. |
+| `with` (since 0.2) | object | Inputs of the task that uses: names. |
+| `pass` | list of string | Variables of the environment that the program of run: or of the task gets. |
 | `dir` | string | The directory the program of run: starts in, relative to this file. |
 | `shell` | one of `sh`, `bash`, `python`, `node`, `pwsh` or list of string | The shell that runs run: when it is a script. A list is a program and its arguments, which gets the script as its last argument, as [python3, -c]. |
-
-Any other key is a call of a task by that name, with its inputs as the value.
 
 ## Encryption keys {#encryption-keys}
 
@@ -273,7 +274,7 @@ When the service counts as started: a URL, a port, or a program; up waits for it
 
 ## Task {#task}
 
-Exactly one of run, steps, or one call of a task.
+Exactly one of run, steps, or uses.
 
 | Key | Type | Description |
 |---|---|---|
@@ -282,6 +283,8 @@ Exactly one of run, steps, or one call of a task.
 | `outputs` | map of [Output](#output) | Outputs of the task. |
 | `run` | string or list of string | The program of the task. |
 | `steps` | list of [Step](#step) | The steps of the task. |
+| `uses` (since 0.2) | string | A built-in task, a name in uses: that stands for one, or a task of a plugin, as &lt;name in uses:&gt;.&lt;task&gt;, that this task runs; its outputs are those of this task. |
+| `with` (since 0.2) | object | Inputs of the task that uses: names. |
 | `shell` | one of `sh`, `bash`, `python`, `node`, `pwsh` or list of string | The shell that runs a script, also for each step; sh by default. A list is a program and its arguments, which gets the script as its last argument, as [python3, -c]. |
 | `dir` | string | The directory that the programs start in, relative to this file, also for each step. |
 | `env` | map of string or [Env](#env) | Variables set for the programs of the task and its steps. |
@@ -304,9 +307,7 @@ Exactly one of run, steps, or one call of a task.
 | `changed_when` | string or boolean | A condition on the outputs that says whether the task changed something. |
 | `continue_on_error` | boolean | Record a failure and go on. |
 | `internal` | boolean | Leave the task out of the commands and the MCP tools; other tasks and its own on: still run it. |
-| `global` | boolean or object | Run the task once for the whole project rather than in a stack, reading only what is the same for every stack; an object is a call of a task named global in uses:. |
-
-Any other key is a call of a task by that name, with its inputs as the value.
+| `global` | boolean | Run the task once for the whole project rather than in a stack, reading only what is the same for every stack. |
 
 ## Task › concurrency {#task-concurrency}
 
@@ -319,7 +320,7 @@ What a new run of the task does while another run of it goes on; queue by defaul
 
 ## Step {#step}
 
-Exactly one of run, task, block, or one call of a task.
+Exactly one of run, uses, task, or block.
 
 | Key | Type | Description |
 |---|---|---|
@@ -327,11 +328,12 @@ Exactly one of run, task, block, or one call of a task.
 | `id` | string | The id that later steps read as steps.&lt;id&gt;. |
 | `if` | string or boolean | A condition that skips the step when false. |
 | `run` | string or list of string | A program. |
+| `uses` (since 0.2) | string | A built-in task, a name in uses: that stands for one, or a task of a plugin, as &lt;name in uses:&gt;.&lt;task&gt;, to run. A task of the project goes in task:. |
 | `task` | string | A task of the project, or a standard task such as up, to run. |
 | `block` | list of [Step](#step) | Steps that rescue and always go with. |
 | `rescue` | list of [Step](#step) | Steps that run when a step of block fails, which then counts as handled. |
 | `always` | list of [Step](#step) | Steps that run after block and rescue, whether they failed or not. |
-| `with` | object | Inputs of the task of task:. |
+| `with` | object | Inputs of the task that uses: or task: names. |
 | `units` | list of string | The units whose task task: runs, such as up, destroy, status, or logs, also when a task of the project has the same name. |
 | `yes` | boolean | Approve the changes of task: up or destroy, as --yes does. |
 | `force` | boolean | As --force for task: up or destroy. |
@@ -349,8 +351,6 @@ Exactly one of run, task, block, or one call of a task.
 | `changed_when` | string or boolean | A condition on the outputs that says whether the step changed something. |
 | `continue_on_error` | boolean | Record a failure and go on with the next step. |
 | `outputs` | map of [Output](#output) | Outputs of the program of the step. |
-
-Any other key is a call of a task by that name, with its inputs as the value.
 
 ## Triggers {#triggers}
 
@@ -403,19 +403,27 @@ How a request is checked: the scheme of github, gitlab, slack, stripe, standard 
 
 ## Watch {#watch}
 
-Exactly one source: unit, paths, or one call of a task.
+Exactly one source: unit, paths, or from.
 
 | Key | Type | Description |
 |---|---|---|
 | `unit` | string | A service whose output lines are the events. |
 | `paths` | list of string or [Paths](#paths) | Files to watch, relative to this file. |
+| `from` (since 0.2) | [Watch › from](#watch-from) | A program that keeps running and writes a line per event: the built-in task command, or a task of a plugin. |
 | `stream` | one of `stdout`, `stderr`, `both` | Which output of the service: stdout, stderr, or both; both by default. |
 | `if` | string or boolean | A condition on the event that skips the run when false. |
 | `batch` | string | Gather the events of this long into one run. |
 | `debounce` | string | Run once no event has come for this long. |
 | `with` | object | Inputs of the task for runs of this trigger. |
 
-Any other key is a call of a task by that name, with its inputs as the value.
+## Watch › from {#watch-from}
+
+A program that keeps running and writes a line per event: the built-in task command, or a task of a plugin.
+
+| Key | Type | Description |
+|---|---|---|
+| `uses` (required) | string | command, or a task of a plugin, as &lt;name in uses:&gt;.&lt;task&gt;. |
+| `with` | object | Inputs of the task that uses: names. |
 
 ## After {#after}
 

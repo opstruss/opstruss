@@ -160,7 +160,7 @@ exec tail -f errors.in >&2
 # opstruss.yaml
 name: platform
 description: Web platform for example.com
-opstruss: "0.1"
+opstruss: "0.2"
 include:
   - tasks/guard.yaml
 
@@ -241,7 +241,8 @@ tasks:
       - task: up
       - name: Tell the team
         if: units.app.changed || units.dns.changed   # dns: gabungan unit di component
-        slack:
+        uses: slack
+        with:
           body:
             text: "${{ stack }}: ${{ inputs.domain }} deployed, ${{ inputs.replicas }} web replica"
 
@@ -253,7 +254,8 @@ tasks:
     retry:
       attempts: 3
       delay: 20ms
-    http:
+    uses: http
+    with:
       url: http://127.0.0.1:18101/healthz
       timeout: 10s
 
@@ -264,7 +266,8 @@ tasks:
       after:
         task: health
         outcome: failure
-    slack:
+    uses: slack
+    with:
       body:
         text: "${{ stack }}: https://${{ inputs.domain }} gagal health check tiga kali"
 
@@ -277,7 +280,8 @@ tasks:
         stream: stderr
         if: event.line.contains('[error]')
         batch: 1s
-    slack:
+    uses: slack
+    with:
       body:
         text: |-
           ${{ stack }}: ${{ event.count }} error nginx
@@ -418,7 +422,8 @@ tasks:
             task: plan                     # steps.plan.units['<address>']: dns, app, nginx
           - name: Changed units
             id: changed
-            set:
+            uses: set
+            with:
               units: ${{ steps.plan.units.filter(a, size(steps.plan.units[a].plan.changes) > 0) }}
           - name: Issue body
             id: body
@@ -432,11 +437,13 @@ tasks:
           - name: Open drift issues
             id: existing
             if: size(steps.changed.outputs.units) > 0
-            github:
+            uses: github
+            with:
               url: http://127.0.0.1:18101/repos/acme/platform/issues?labels=drift&state=open
           - name: New issue
             if: size(steps.changed.outputs.units) > 0 && size(steps.existing.outputs.body) == 0
-            github:
+            uses: github
+            with:
               method: POST
               url: http://127.0.0.1:18101/repos/acme/platform/issues
               status_code: [201]
@@ -446,7 +453,8 @@ tasks:
                 labels: [drift]
           - name: Comment on the open issue
             if: size(steps.changed.outputs.units) > 0 && size(steps.existing.outputs.body) > 0
-            github:
+            uses: github
+            with:
               method: POST
               url: http://127.0.0.1:18101/repos/acme/platform/issues/${{ steps.existing.outputs.body[0].number }}/comments
               status_code: [201]
@@ -454,7 +462,8 @@ tasks:
                 body: ${{ steps.body.outputs.text }}
         always:
           - name: Heartbeat
-            ping:
+            uses: ping
+            with:
               url: "${{ secrets.hc_drift + (steps.main.outcome == 'success' ? '' : '/fail') }}"
 
   certs:
@@ -468,27 +477,32 @@ tasks:
           - name: Certificates
             id: tls
             for_each: ${{ inputs.watched_domains }}   # key: example.com, www.example.com, …
-            http:
+            uses: http
+            with:
               url: https://${{ each.value }}/
               method: HEAD
               status_code: [2xx, 3xx, 4xx]   # yang dinilai sertifikatnya, bukan halamannya
               ca: ${{ file('../api-tls/ca.pem') }}   # test: CA milik fakeapi
           - name: Days left
             id: days
-            set:
+            uses: set
+            with:
               left: "${{ inputs.watched_domains.transformMapEntry(i, d, {d: (timestamp(steps.tls[d].outputs.tls.certificates[0].not_after) - opstruss.time).getHours() / 24}) }}"
           - name: Expiring
             id: expiring
-            set:
+            uses: set
+            with:
               domains: ${{ inputs.watched_domains.filter(d, steps.days.outputs.left[d] < inputs.cert_warn_days) }}
           - name: Alert
             if: size(steps.expiring.outputs.domains) > 0
-            slack:                         # alias dari opstruss.yaml use case 01
+            uses: slack                    # alias dari opstruss.yaml use case 01
+            with:
               body:
                 text: "${{ stack }}: sertifikat hampir habis: ${{ steps.expiring.outputs.domains.map(d, d + ' ' + string(steps.days.outputs.left[d]) + ' hari').join(', ') }}"
         always:
           - name: Heartbeat
-            ping:
+            uses: ping
+            with:
               url: "${{ secrets.hc_certs + (steps.main.outcome == 'success' ? '' : '/fail') }}"
 -- scripts/drift-body.sh --
 #!/usr/bin/env bash

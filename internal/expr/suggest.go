@@ -127,7 +127,7 @@ func unknown(src, msg string) (string, bool) {
 	case Nearest(name, Facts) != "":
 		msg += "; did you mean opstruss." + Nearest(name, Facts) + "?"
 	case name == "env":
-		msg += "; a value of the environment comes in as an input or a secret with env:"
+		msg += "; a value of the environment comes in as an input or a secret with from_env:"
 	}
 	return msg, true
 }

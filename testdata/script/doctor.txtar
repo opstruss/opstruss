@@ -69,9 +69,10 @@ stdout '^ok     sh at .*/sh, for task check, unit default/app, unit default/job$
 ! stdout 'own-tool|./bin/app|script-only'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
   extra: {type: string, default: not-a-program-xyz}
 uses:
   tool: ./plugins/tool
@@ -98,17 +99,19 @@ tasks:
     requires: ['${{ inputs.cli }}']
     run: [echo, build]
 -- plugins/tool/opstruss.plugin.yaml --
+opstruss: "0.2"
 name: tool
 description: A tool that needs sh and two variables
 requires: [sh]
-env: [TOOL_TOKEN, TOOL_REGION]
+pass: [TOOL_TOKEN, TOOL_REGION]
 tasks:
   up:
     run: [sh, -c, 'echo up']
 -- other/opstruss.yaml --
+opstruss: "0.2"
 name: other
 secrets:
-  token: {env: TOKEN}
+  token: {from_env: TOKEN}
 units:
   app:
     run: echo "$T"

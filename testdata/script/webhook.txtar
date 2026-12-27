@@ -51,9 +51,10 @@ grep -count=1 '"message":"webhooks listen on' .opstruss/logs/default/_daemon.jso
 exec opstruss stop
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 inputs:
-  hook: {type: string, env: HOOK}
+  hook: {type: string, from_env: HOOK}
 daemon:
   listen: 127.0.0.1:0
 tasks:

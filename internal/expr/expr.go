@@ -337,7 +337,7 @@ func compileError(src string, err error) error {
 		if m := envVar.FindStringSubmatch(src); m != nil {
 			name = m[1]
 		}
-		return fmt.Errorf("${{ %s }}: an expression reads no environment variable; give it to an input or a secret with env: %s, and read inputs.<name> or secrets.<name>", src, name)
+		return fmt.Errorf("${{ %s }}: an expression reads no environment variable; give it to an input or a secret with from_env: %s, and read inputs.<name> or secrets.<name>", src, name)
 	}
 	if m := dashName.FindStringSubmatch(src); m != nil && strings.Contains(err.Error(), "undeclared reference") {
 		return fmt.Errorf("${{ %s }}: write %s['%s'] for a name with -, which %s.%s reads as a minus", src, m[1], m[2], m[1], m[2])

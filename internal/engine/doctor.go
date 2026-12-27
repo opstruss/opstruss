@@ -251,8 +251,8 @@ func (d *doctor) tasks() {
 	}
 	for _, name := range slices.Sorted(maps.Keys(e.p.Secrets)) {
 		src := e.p.Secrets[name]
-		for callee := range src.Calls {
-			d.call("secret "+name, e.p, callee, src.Pass)
+		if src.Uses != "" {
+			d.call("secret "+name, e.p, src.Uses, src.Pass)
 		}
 	}
 }
@@ -451,7 +451,7 @@ func (d *doctor) environment() {
 		if pkg.Decl != nil {
 			passes = append(passes, pkg.Decl.Pass...)
 		}
-		for _, v := range pkg.Plugin.Env {
+		for _, v := range pkg.Plugin.Pass {
 			if strings.ContainsAny(v, "*?[") {
 				d.add(&Check{Check: "env", Status: "ok", Name: v, For: []string{"plugin " + pkg.Name}, Message: fmt.Sprintf(
 					"plugin %s asks for the variables that match %s, so pass: says which of them reach it", pkg.Name, v)})

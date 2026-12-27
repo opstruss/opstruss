@@ -254,9 +254,6 @@ func (p *page) render(pages map[string]*page) string {
 			}
 			fmt.Fprintf(&b, "| %s | %s | %s |\n", key, p.typeOf(pages, p.file, props.get(k)), prose(p.describe(p.file, props.get(k))))
 		}
-		if extra, ok := s.node.get("additionalProperties").(*object); ok && strings.HasSuffix(extra.str("$ref"), "/call") {
-			b.WriteString("\nAny other key is a call of a task by that name, with its inputs as the value.\n")
-		}
 		b.WriteString("\n")
 	}
 	b.WriteString(":::\n")

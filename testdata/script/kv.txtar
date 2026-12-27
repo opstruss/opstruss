@@ -45,9 +45,10 @@ stdout 'site: will run'
 ! exec opstruss bad-name
 stderr 'kv key "Bad Name" takes lower-case letters'
 ! exec opstruss -C bad validate
-stderr '^opstruss.yaml:4:10: tasks.t.kv.key: kv key "qa/greeting" takes lower-case letters'
+stderr '^opstruss.yaml:6:12: tasks.t.with.key: kv key "qa/greeting" takes lower-case letters'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 locals:
   tag: v${{ kv('last', 0) }}
@@ -61,43 +62,58 @@ tasks:
       value: {type: integer}
     steps:
       - id: w
-        kv: {key: last, value: "${{ inputs.value }}"}
+        uses: kv
+        with: {key: last, value: "${{ inputs.value }}"}
       - id: r
-        kv: {key: last}
+        uses: kv
+        with: {key: last}
     outputs:
       changed: {value: "${{ steps.w.changed }}"}
       read: {value: "${{ steps.r.outputs.value }}"}
       doubled: {value: "${{ kv('last') * 2 }}"}
   previews:
     steps:
-      - kv: {key: pr-1, value: {branch: a}}
-      - kv: {key: pr-2, value: {branch: b}}
-      - kv: {key: pr-3.backup, value: {branch: c}}
-      - kv: {key: other, value: x}
+      - uses: kv
+        with: {key: pr-1, value: {branch: a}}
+      - uses: kv
+        with: {key: pr-2, value: {branch: b}}
+      - uses: kv
+        with: {key: pr-3.backup, value: {branch: c}}
+      - uses: kv
+        with: {key: other, value: x}
       - id: all
-        set: {names: "${{ kv('pr-*').map(k, k).join(',') }}"}
+        uses: set
+        with: {names: "${{ kv('pr-*').map(k, k).join(',') }}"}
     outputs:
       names: {value: "${{ steps.all.outputs.names }}"}
   swap:
     inputs:
       from: {type: integer}
       to: {type: integer}
-    kv: {key: last, value: "${{ inputs.to }}", expect: "${{ inputs.from }}"}
+    uses: kv
+    with: {key: last, value: "${{ inputs.to }}", expect: "${{ inputs.from }}"}
   forget:
     steps:
-      - kv: {key: other, value: null}
+      - uses: kv
+        with: {key: other, value: null}
       - id: gone
-        set: {gone: "${{ kv('other') == null }}"}
+        uses: set
+        with: {gone: "${{ kv('other') == null }}"}
     outputs:
       gone: {value: "${{ steps.gone.outputs.gone }}"}
   brief:
-    kv: {key: brief, value: hi, ttl: 1s}
+    uses: kv
+    with: {key: brief, value: hi, ttl: 1s}
   check-brief:
-    set: {brief: "${{ kv('brief', 'none') }}"}
+    uses: set
+    with: {brief: "${{ kv('brief', 'none') }}"}
   bad-name:
-    kv: {key: "${{ 'Bad Name' }}", value: 1}
+    uses: kv
+    with: {key: "${{ 'Bad Name' }}", value: 1}
 -- bad/opstruss.yaml --
+opstruss: "0.2"
 name: bad
 tasks:
   t:
-    kv: {key: qa/greeting, value: 1}
+    uses: kv
+    with: {key: qa/greeting, value: 1}

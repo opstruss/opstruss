@@ -46,7 +46,7 @@ for state, a shared DNS zone, a base image, the tools of a machine. Write
 them with `global: true`:
 
 ```yaml
-opstruss: "0.1"
+opstruss: "0.2"
 units:
   tools:
     global: true
@@ -117,13 +117,13 @@ Declare the catalog once, and name its plugins through it:
 
 ```yaml
 uses:
-  ops: github.com/opstruss/catalog@v0.1
+  ops: github.com/opstruss/catalog@v0.2
   tofu:
     source: ops.tofu
     pass: [AWS_PROFILE, AWS_REGION]
 ```
 
-`opstruss.lock` pins the commit of `v0.1` for every plugin of the catalog,
+`opstruss.lock` pins the commit of `v0.2` for every plugin of the catalog,
 and `opstruss uses update ops` moves them all at once. Commit the lock
 file; CI runs with `--locked`, which fails rather than changing it.
 
@@ -142,7 +142,8 @@ env:
 ## Every file says its version
 
 Each `opstruss.yaml`, also of a component, starts with `opstruss:`, the
-version it is written for, such as `"0.1"`, so an older OpsTruss says that
+version it is written for, such as `"0.2"`, so an older OpsTruss says that
 it is too old rather than that a key is unknown. A key that a later
 version adds needs that version there; `validate` names it when the file
-says an older one.
+says an older one. A file of `include:` follows the `opstruss.yaml` that
+includes it, and writes none.

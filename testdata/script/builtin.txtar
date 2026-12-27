@@ -26,6 +26,7 @@ stdout '^count \| 3$'
 ! stdout '^count \| 4$'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 uses:
   say: opstruss.log
@@ -33,32 +34,41 @@ tasks:
   files:
     steps:
       - id: w
-        write: {path: out.txt, content: [alpha, beta], format: lines}
+        uses: write
+        with: {path: out.txt, content: [alpha, beta], format: lines}
       - id: again
-        write: {path: out.txt, content: [alpha, beta], format: lines}
+        uses: write
+        with: {path: out.txt, content: [alpha, beta], format: lines}
       - id: r
-        read: {path: out.txt, format: lines}
+        uses: read
+        with: {path: out.txt, format: lines}
       - id: s
-        set: {first: "${{ steps.r.outputs.content[0] }}"}
-      - assert:
+        uses: set
+        with: {first: "${{ steps.r.outputs.content[0] }}"}
+      - uses: assert
+        with:
           that: ["${{ steps.w.changed }}", "${{ !steps.again.changed }}", size(steps.r.outputs.content) == 2]
       - name: say
-        say: {msg: "wrote ${{ size(steps.r.outputs.content) }} lines"}
+        uses: say
+        with: {msg: "wrote ${{ size(steps.r.outputs.content) }} lines"}
     outputs:
       first: {value: "${{ steps.s.outputs.first }}"}
       rewritten: {value: "${{ steps.again.changed }}"}
   shout:
     inputs:
       msg: {type: string, required: true}
-    command:
+    uses: command
+    with:
       argv: [tr, a-z, A-Z]
       stdin: {value: "${{ inputs.msg }}"}
   check:
-    assert:
+    uses: assert
+    with:
       that: "${{ 1 == 2 }}"
       msg: the port is not open
   count:
-    command:
+    uses: command
+    with:
       script: 'n=$(cat n 2>/dev/null || echo 0); n=$((n + 1)); echo $n > n; echo $n'
     retry: {attempts: 5, until: "outputs.stdout.trim() == '3'"}
 -- want.txt --

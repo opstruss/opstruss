@@ -47,7 +47,7 @@ Replace `opstruss.yaml` with:
 
 ```yaml
 # opstruss.yaml
-opstruss: "0.1"
+opstruss: "0.2"
 name: hello
 units:
   build:

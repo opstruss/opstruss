@@ -113,6 +113,7 @@ resource "hcloud_firewall" "edge" {
 -- infra/firewall/outputs.jq --
 {rules: ($vars.rules | length)}
 -- opstruss.yaml --
+opstruss: "0.2"
 name: firewall
 description: Production firewall changes that wait for the change board
 
@@ -128,8 +129,8 @@ daemon:
   listen: 127.0.0.1:0
 
 secrets:
-  itsm_token: {env: ITSM_TOKEN}
-  itsm_hook: {env: ITSM_HOOK}
+  itsm_token: {from_env: ITSM_TOKEN}
+  itsm_hook: {from_env: ITSM_HOOK}
 
 units:
   firewall:
@@ -152,12 +153,14 @@ tasks:
         units: [firewall]
       - name: Nothing to change
         if: size(units.firewall.plan.changes) == 0
-        log:
+        uses: log
+        with:
           msg: the firewall already matches rules.yaml
       - name: Open a change request
         id: ticket
         if: size(units.firewall.plan.changes) > 0
-        itsm:
+        uses: itsm
+        with:
           method: POST
           url: http://127.0.0.1:19501/api/changes
           status_code: [201]
@@ -166,7 +169,8 @@ tasks:
             plan: ${{ units.firewall.plan.summary }}
       - name: Keep the plan until the board decides
         if: steps.ticket.outcome == 'success'
-        kv:
+        uses: kv
+        with:
           key: change-${{ steps.ticket.outputs.body.id.lowerAscii() }}
           value:
             digest: ${{ units.firewall.plan.digest }}
@@ -184,12 +188,14 @@ tasks:
     steps:
       - name: The proposal
         id: proposal
-        set:
+        uses: set
+        with:
           key: change-${{ event.body.id.lowerAscii() }}
           value: ${{ kv('change-' + event.body.id.lowerAscii()) }}
       - name: Past its window
         if: event.body.decision == 'approved' && steps.proposal.outputs.value == null
-        itsm:
+        uses: itsm
+        with:
           method: POST
           url: http://127.0.0.1:19501/api/changes/${{ event.body.id }}/comments
           status_code: [201]
@@ -202,7 +208,8 @@ tasks:
         units: [firewall]
       - name: The plan changed
         if: steps.plan.outcome == 'success' && units.firewall.plan.digest != steps.proposal.outputs.value.digest
-        itsm:
+        uses: itsm
+        with:
           method: POST
           url: http://127.0.0.1:19501/api/changes/${{ event.body.id }}/comments
           status_code: [201]
@@ -216,7 +223,8 @@ tasks:
         yes: true                          # only a plan with the digest compared above
       - name: Report
         if: steps.apply.outcome == 'success'
-        itsm:
+        uses: itsm
+        with:
           method: POST
           url: http://127.0.0.1:19501/api/changes/${{ event.body.id }}/comments
           status_code: [201]
@@ -224,6 +232,7 @@ tasks:
             text: Applied
       - name: Forget the proposal
         if: steps.proposal.outputs.value != null
-        kv:
+        uses: kv
+        with:
           key: ${{ steps.proposal.outputs.key }}
           value: null

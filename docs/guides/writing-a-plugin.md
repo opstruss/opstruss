@@ -19,7 +19,7 @@ plugins/note/
 
 <<< @/examples/writing-a-plugin/plugins/note/opstruss.plugin.yaml
 
-A first line `# yaml-language-server: $schema=https://opstruss.github.io/v0.1/schema/plugin.json`
+A first line `# yaml-language-server: $schema=https://opstruss.github.io/v0.2/schema/plugin.json`
 gives completion and checks in editors, as for `opstruss.yaml`.
 
 - `inputs` are what a unit gives through `with:`, checked against their
@@ -89,8 +89,8 @@ text differs; `destroy` removes it.
 - A plugin with `backend:` keeps the state of stacks elsewhere, as `s3`
   does; its program speaks the [backend protocol](../reference/backend-protocol)
   rather than running tasks.
-- Any other name is a task of the plugin, which a step calls as
-  `note.<task>: {…}` and a unit uses as `uses: note.<task>`.
+- Any other name is a task of the plugin, which a step calls and a unit
+  uses as `uses: note.<task>`.
 - `plan`, `up`, and `destroy` run only for a unit, under its lock, so a
   step cannot call them; a step runs `task: up` with `units:` instead.
 - `stop:` and `tty:` on a task are its defaults. The unit that uses it or
@@ -108,8 +108,8 @@ text differs; `destroy` removes it.
   doctor` shows where each one is, and a plan fails, with the name, for a
   unit whose program is missing.
 - A program gets no variable of the environment of OpsTruss unless the
-  plugin asks for it in `env:`, by name or by pattern, and the project
-  allows it with `pass:`. A plugin that runs the files of its user, as
+  plugin asks for it in `pass:`, by name or by pattern, and the project
+  allows it with its own `pass:`. A plugin that runs the files of its user, as
   `tofu` does, asks for `*`.
 - `bin:` downloads a binary per platform, with its SHA-256, into `PATH`
   of the programs of the plugin.

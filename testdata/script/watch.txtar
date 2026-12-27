@@ -67,6 +67,7 @@ exec opstruss stop
 -- note.md --
 a note
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 include: [sub/tasks.yaml]
 inputs:
@@ -74,7 +75,7 @@ inputs:
 uses:
   feed: ./feed
 secrets:
-  feed_token: {env: FEED_TOKEN}
+  feed_token: {from_env: FEED_TOKEN}
 units:
   web:
     service: |
@@ -95,14 +96,16 @@ tasks:
     env: {LINE: '${{ event.line }}', N: '${{ has(event.data) ? string(event.data.n) : "-" }}'}
     on:
       watch:
-        command: {argv: [sh, -c, 'echo one; echo "{\"n\":9007199254740993}"; exec sleep 300']}
+        from: {uses: command, with: {argv: [sh, -c, 'echo one; echo "{\"n\":9007199254740993}"; exec sleep 300']}}
   feed:
     run: echo "feed $LINE" >> fired
     env: {LINE: '${{ event.line }}'}
     on:
       watch:
-        feed.lines:
-          token: ${{ secrets.feed_token }}
+        from:
+          uses: feed.lines
+          with:
+            token: ${{ secrets.feed_token }}
   files:
     run: echo "paths $N $P" >> fired
     env: {N: '${{ string(event.count) }}', P: '${{ event.paths.map(p, p.path).join(",") }}'}

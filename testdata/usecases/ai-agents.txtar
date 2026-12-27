@@ -185,6 +185,7 @@ case "$2" in
 esac
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: agents
 description: Give one issue to several AI coding agents and keep the best attempt
 
@@ -259,7 +260,8 @@ tasks:
             from: stdout
             format: json
       - name: Write the prompt
-        write:
+        uses: write
+        with:
           path: ${{ opstruss.artifacts }}/issue-${{ inputs.issue }}.md   # write tidak membuat directory; artifacts ikut record run
           content: '${{ file("prompts/implement.md") + "\n\n# Issue\n\n" + steps.issue.outputs.data.title + "\n\n" + steps.issue.outputs.data.body }}'
       - name: Try, review, propose
@@ -275,13 +277,15 @@ tasks:
             continue_on_error: true        # satu agent gagal: penilai tetap jalan
           - name: Review
             id: review
-            agent.judge:
+            uses: agent.judge
+            with:
               attempts: "${{ steps.attempts.transformList(a, r, r.outcome == 'success', {'agent': a, 'branch': r.outputs.branch, 'passed': r.outputs.passed, 'seconds': r.outputs.seconds}) }}"   # hanya percobaan yang selesai (celah 7)
               base: ${{ inputs.base }}
               credentials:
                 ANTHROPIC_API_KEY: ${{ secrets.anthropic }}
           - name: Winner passed the tests
-            assert:
+            uses: assert
+            with:
               that: steps.review.outputs.winner in steps.attempts && steps.attempts[steps.review.outputs.winner].outputs.passed
               msg: tidak ada percobaan yang lolos test
           - name: Propose
@@ -330,7 +334,8 @@ tasks:
         retry:
           attempts: 2
           delay: 1s                        # rate limit atau jaringan putus
-        agent.run:
+        uses: agent.run
+        with:
           cli: ${{ each.value.cli }}
           dir: ${{ steps.tree.outputs.dir }}
           prompt_file: ${{ opstruss.artifacts }}/issue-${{ inputs.issue }}.md

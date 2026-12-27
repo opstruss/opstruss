@@ -64,10 +64,28 @@ func TestUseCases(t *testing.T) {
 // TestCompat reads what earlier versions of OpsTruss wrote: each .txtar
 // file in testdata/compat holds a project with the .opstruss/ that one
 // version left, which generate.sh made, and checks that this version runs
-// no unit again and reads its runs, records, and kv.
+// no unit again and reads its runs, records, and kv. The opstruss.yaml of
+// a version before 0.2 no longer loads, so migrated.yaml, the same project
+// as 0.2 reads it, takes its place; the data stays.
 func TestCompat(t *testing.T) {
 	workRoot(t)
-	testscript.Run(t, params("testdata/compat"))
+	p := params("testdata/compat")
+	setup := p.Setup
+	p.Setup = func(env *testscript.Env) error {
+		if err := setup(env); err != nil {
+			return err
+		}
+		switch strings.TrimPrefix(filepath.Base(env.WorkDir), "script-") {
+		case "1.0.0", "0.1.0":
+			data, err := os.ReadFile("testdata/compat/migrated.yaml")
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(env.WorkDir, "opstruss.yaml"), data, 0o600)
+		}
+		return nil
+	}
+	testscript.Run(t, p)
 }
 
 // workRoot puts the work directories of the scripts of t in a directory of

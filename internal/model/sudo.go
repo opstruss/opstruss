@@ -73,13 +73,14 @@ func (c *checker) sudoUnit(path []string, u *Unit) {
 	}
 }
 
-// sudoBuiltin rejects sudo written on a call of a built-in task other than
-// command, which runs inside OpsTruss.
-func (c *checker) sudoBuiltin(path []string, calls Calls) {
-	for name := range calls {
-		if t, err := c.call(name); err == nil && t.Kind == TargetBuiltin && t.Task != "command" {
-			c.add(path, "%s runs inside OpsTruss, not as a program; sudo is for programs", name)
-		}
+// sudoBuiltin rejects sudo written beside a uses: of a built-in task other
+// than command, which runs inside OpsTruss.
+func (c *checker) sudoBuiltin(path []string, uses string) {
+	if uses == "" {
+		return
+	}
+	if t, err := c.call(uses); err == nil && t.Kind == TargetBuiltin && t.Task != "command" {
+		c.add(path, "%s runs inside OpsTruss, not as a program; sudo is for programs", uses)
 	}
 }
 
@@ -178,9 +179,7 @@ func (c *checker) sudoTasks(in *Project, tasks map[string]*Task, path string, re
 	report func(*Project, []string, string, ...any)) {
 	for _, name := range slices.Sorted(maps.Keys(tasks)) {
 		t, tp := tasks[name], append(strings.Split(path, "."), name)
-		for callee := range t.Calls {
-			c.sudoCall(in, tp, callee, t.Sudo, remote, up, "task", report)
-		}
+		c.sudoCall(in, tp, t.Uses, t.Sudo, remote, up, "task", report)
 		c.sudoSteps(in, at(tp, "steps"), t.Steps, t.Sudo, remote, up, report)
 	}
 }
@@ -192,19 +191,21 @@ func (c *checker) sudoSteps(in *Project, path []string, steps []*Step, sudo, rem
 		if s.Sudo != nil {
 			own = *s.Sudo
 		}
-		for callee := range s.Calls {
-			c.sudoCall(in, sp, callee, own, remote, up, "step", report)
-		}
+		c.sudoCall(in, sp, s.Uses, own, remote, up, "step", report)
 		c.sudoSteps(in, at(sp, "block"), s.Block, own, remote, up, report)
 		c.sudoSteps(in, at(sp, "rescue"), s.Rescue, own, remote, up, report)
 		c.sudoSteps(in, at(sp, "always"), s.Always, own, remote, up, report)
 	}
 }
 
-// sudoCall checks one call of a task by name in the files of in, by a step
-// or task (what) whose sudo is local.
+// sudoCall checks the callee that uses: of a step or task (what) in the
+// files of in names, or "" for none; local is the sudo of that step or
+// task.
 func (c *checker) sudoCall(in *Project, path []string, callee string, local, remote, up bool, what string,
 	report func(*Project, []string, string, ...any)) {
+	if callee == "" {
+		return
+	}
 	t, err := in.Resolve(callee)
 	if err != nil || t.Kind != TargetTask || !t.Package.Plugin.Tasks[t.Task].AsksSudo() {
 		return

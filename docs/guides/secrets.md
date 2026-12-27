@@ -9,9 +9,9 @@ terminal, logs, records, and events.
 | Source | Reads |
 |---|---|
 | `sops: <file>` | A file encrypted with [sops](https://getsops.io); a dotenv, JSON, YAML, or INI file is a map, and `field:` picks one value |
-| `env: <name>` | A variable of the environment of OpsTruss, as in CI |
+| `from_env: <name>` | A variable of the environment of OpsTruss, as in CI |
 | `run: <program>` | The standard output of a program, such as `op read` of 1Password |
-| `<plugin>.<task>: {…}` | A task of a plugin with an output `value` |
+| `uses: <plugin>.<task>` | A task of a plugin with an output `value`, with its inputs in `with:` |
 
 A project with one encrypted file per stack and a token from the
 environment, which the next section encrypts and runs:
@@ -117,9 +117,9 @@ default/dns: error: context changed: AWS_PROFILE differs from the record, whose 
 ```
 
 A credential that changes every session, as `AWS_SESSION_TOKEN` from
-`aws-vault exec` or OIDC in CI, would stop every plan that way. Give it as
-a secret through `env:` instead, where a new value only runs the unit
-again:
+`aws-vault exec` or OIDC in CI, would stop every plan that way. Read it
+as a secret with `from_env:` and give it through `env:` instead, where a
+new value only runs the unit again:
 
 <<< @/examples/session-credentials/opstruss.yaml
 
@@ -156,12 +156,12 @@ supported yet.
 
 ## In CI
 
-In CI, a secret of the workflow becomes a variable, which `env:` reads:
+In CI, a secret of the workflow becomes a variable, which `from_env:` reads:
 
 ```yaml
 secrets:
   deploy_token:
-    env: DEPLOY_TOKEN
+    from_env: DEPLOY_TOKEN
 ```
 
 [CI with GitHub Actions](./ci) has the rest.

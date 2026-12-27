@@ -16,6 +16,7 @@ stdout 'calc step 3 \| kv=0.625$'
 stderr 'times'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: numbers
 units:
   gen:
@@ -29,9 +30,12 @@ tasks:
     inputs:
       ratio: {type: number, default: 2}
     steps:
-      - log: {msg: "in=${{ inputs.ratio / 4.0 }} out=${{ units.gen.outputs.ratio / 4.0 }} n=${{ units.gen.outputs.n / 2.0 }} big=${{ units.gen.outputs.big }}"}
-      - kv: {key: ratio, value: "${{ inputs.ratio }}"}
-      - log: {msg: "kv=${{ kv('ratio') / 4.0 }}"}
+      - uses: log
+        with: {msg: "in=${{ inputs.ratio / 4.0 }} out=${{ units.gen.outputs.ratio / 4.0 }} n=${{ units.gen.outputs.n / 2.0 }} big=${{ units.gen.outputs.big }}"}
+      - uses: kv
+        with: {key: ratio, value: "${{ inputs.ratio }}"}
+      - uses: log
+        with: {msg: "kv=${{ kv('ratio') / 4.0 }}"}
   count:
     inputs:
       times: {type: integer}

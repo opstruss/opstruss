@@ -167,6 +167,7 @@ else
 fi
 echo "id=$id" >> "$OPSTRUSS_OUTPUT"
 -- opstruss.yaml --
+opstruss: "0.2"
 name: billing
 description: Customers at Stripe and their monthly charges
 
@@ -177,7 +178,7 @@ inputs:
     default: {pro: 4900, team: 19900}
 
 secrets:
-  stripe_key: {env: STRIPE_API_KEY}
+  stripe_key: {from_env: STRIPE_API_KEY}
 
 units:
   customer:
@@ -204,7 +205,8 @@ tasks:
     steps:
       - name: Claim the month
         id: claim
-        kv:
+        uses: kv
+        with:
           key: charge.${{ each.key }}.${{ inputs.month }}
           value:
             run: ${{ opstruss.run }}
@@ -222,7 +224,8 @@ tasks:
           charge: {from: stdout, format: json}
       - name: Record the charge
         if: steps.pay.outcome == 'success'
-        kv:
+        uses: kv
+        with:
           key: charge.${{ each.key }}.${{ inputs.month }}
           value:
             run: ${{ opstruss.run }}
@@ -230,7 +233,8 @@ tasks:
           expect: ${{ steps.claim.outputs.value }}
       - name: Charged before
         if: steps.claim.outcome == 'failure' && has(steps.claim.outputs.value.charge)
-        log:
+        uses: log
+        with:
           msg: "${{ each.key }}: ${{ inputs.month }} was charged by run ${{ steps.claim.outputs.value.run }} (${{ steps.claim.outputs.value.charge }})"
       - name: Claimed by a run that did not finish
         if: steps.claim.outcome == 'failure' && !has(steps.claim.outputs.value.charge)
@@ -241,11 +245,13 @@ tasks:
             outputs:
               found: {from: stdout, format: json}
           - name: Stripe has the charge
-            assert:
+            uses: assert
+            with:
               that: size(steps.find.outputs.found.data) == 1
               msg: "${{ each.key }}: run ${{ steps.claim.outputs.value.run }} claimed ${{ inputs.month }} and did not finish, and Stripe has no charge for it; charge by hand, or remove the claim once that run is surely gone"
           - name: Record what that run charged
-            kv:
+            uses: kv
+            with:
               key: charge.${{ each.key }}.${{ inputs.month }}
               value:
                 run: ${{ steps.claim.outputs.value.run }}

@@ -34,12 +34,13 @@ stdout '^warn   default/narrow: pass: AWS_PROFILE does not reach plugin narrow, 
 # with how to give it instead
 env AWS_SESSION_TOKEN=session-two
 ! exec opstruss plan wide
-stdout '^default/wide: error: context changed: AWS_SESSION_TOKEN differs from the record, whose destroy reaches the old target; up --force moves the unit and forgets that target; if AWS_SESSION_TOKEN is a credential that changes, give it with secrets: \(env: AWS_SESSION_TOKEN\) and env:, not pass:$'
+stdout '^default/wide: error: context changed: AWS_SESSION_TOKEN differs from the record, whose destroy reaches the old target; up --force moves the unit and forgets that target; if AWS_SESSION_TOKEN is a credential that changes, give it with secrets: \(from_env: AWS_SESSION_TOKEN\) and env:, not pass:$'
 env AWS_REGION=us
 ! exec opstruss plan wide
 stdout '^default/wide: error: context changed: AWS_REGION, AWS_SESSION_TOKEN differ from the record, '
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 uses:
   wide:
@@ -62,10 +63,11 @@ units:
     pass: [AWS_PROFILE]
 tasks:
   call:
-    wide.show: {}
+    uses: wide.show
 -- plugins/wide/opstruss.plugin.yaml --
+opstruss: "0.2"
 name: wide
-env: ['*']
+pass: ['*']
 tasks:
   up:
     run: [sh, -c, 'echo "aws=${AWS_PROFILE:-none} region=${AWS_REGION:-none} other=${OTHER:-none} input=${INPUT_SNEAK:-none} opstruss=${OPSTRUSS_SNEAK:-none}"']
@@ -74,8 +76,9 @@ tasks:
   show:
     run: [sh, -c, 'echo "aws=${AWS_PROFILE:-none} region=${AWS_REGION:-none} other=${OTHER:-none} input=${INPUT_SNEAK:-none} opstruss=${OPSTRUSS_SNEAK:-none}"']
 -- plugins/narrow/opstruss.plugin.yaml --
+opstruss: "0.2"
 name: narrow
-env: [NARROW_TOKEN]
+pass: [NARROW_TOKEN]
 tasks:
   up:
     run: ["true"]

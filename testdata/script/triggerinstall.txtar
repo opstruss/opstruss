@@ -41,13 +41,13 @@ stderr '^the project declares no units; triggers: .*OTHER_SECRET is not set; the
 exec opstruss stop
 
 -- opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: trig
 daemon:
   listen: 127.0.0.1:0
 secrets:
   hook:
-    env: HOOK_SECRET
+    from_env: HOOK_SECRET
 tasks:
   beat:
     on:

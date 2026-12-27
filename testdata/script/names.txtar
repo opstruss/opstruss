@@ -1,4 +1,4 @@
-# A name in uses: that is an Ansible keyword is a call, image is reserved,
+# A name in uses: may be a keyword of OpsTruss or of Ansible, or image,
 # and a project task that hides a task of units warns: validate prints it on
 # stderr and in warnings, and a run gives it as an event.
 
@@ -6,18 +6,21 @@ env HOME=$WORK/home
 
 exec opstruss validate
 stdout '^valid$'
-stderr '^warning: opstruss.yaml:11:3: tasks.greet: task greet of the project hides the task greet of its units at the command line; give one of them another name$'
+stderr '^warning: opstruss.yaml:12:3: tasks.greet: task greet of the project hides the task greet of its units at the command line; give one of them another name$'
 exec opstruss validate --json
 stdout '"valid": true'
 stdout '"warnings": \['
 stdout '"path": "tasks.greet"'
 exec opstruss greet --json
-stdout '"type":"diagnostic","level":"warn","message":"opstruss.yaml:11:3: tasks.greet: task greet of the project hides'
+stdout '"type":"diagnostic","level":"warn","message":"opstruss.yaml:12:3: tasks.greet: task greet of the project hides'
 stdout '"message":"hi"'
 
-cp image.yaml opstruss.yaml
-! exec opstruss validate
-stderr '^opstruss.yaml:3:3: uses.image: image is reserved for a key of a later OpsTruss; give the declaration another name$'
+cp keywords.yaml opstruss.yaml
+exec opstruss validate
+stdout '^valid$'
+exec opstruss t
+stdout '^t: t step 1 \| from retry$'
+stdout '^t: t step 2 \| from image$'
 
 cp plain.yaml opstruss.yaml
 exec opstruss validate --json
@@ -25,6 +28,7 @@ stdout '"warnings": \[\]'
 ! stderr .
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: names
 uses:
   notify: opstruss.log
@@ -37,11 +41,22 @@ units:
 tasks:
   greet:
     steps:
-      - notify: {msg: hi}
--- image.yaml --
+      - uses: notify
+        with: {msg: hi}
+-- keywords.yaml --
+opstruss: "0.2"
 name: names
 uses:
+  retry: opstruss.log
   image: opstruss.log
+tasks:
+  t:
+    steps:
+      - uses: retry
+        with: {msg: from retry}
+        retry: {attempts: 2}
+      - uses: image
+        with: {msg: from image}
 -- plain.yaml --
 name: names
 tasks:

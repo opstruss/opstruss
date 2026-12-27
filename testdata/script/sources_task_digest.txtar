@@ -26,6 +26,7 @@ exec opstruss plan --locked
 ! stdout 'will run'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: digest
 uses:
   demo: github.com/opstruss/catalog/demo@main
@@ -41,7 +42,7 @@ units:
     uses: site
 tasks:
   provision:
-    demo.provision: {}
+    uses: demo.provision
   wrapped:
     steps:
       - block:
@@ -55,6 +56,7 @@ tasks:
   provision:
     run: [echo, task-v1]
 -- repo/component/opstruss.yaml --
+opstruss: "0.2"
 uses:
   tool: github.com/opstruss/catalog/demo@main
 units:
@@ -62,7 +64,7 @@ units:
     uses: provision
 tasks:
   provision:
-    tool.provision: {}
+    uses: tool.provision
 -- v2.yaml --
 name: demo
 tasks:

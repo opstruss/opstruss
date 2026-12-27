@@ -62,6 +62,7 @@ PATCH /api/dcim/devices/* 200 {}
 {fqdns: ($vars.servers | with_entries(.value = (.key + "." + $vars.zone)))}
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: edge
 description: WireGuard edge servers, from Ansible facts to DNS, CMDB, and configs
 
@@ -111,11 +112,13 @@ tasks:
       - name: Find
         id: find
         for_each: ${{ units.hosts.outputs.servers }}
-        netbox:
+        uses: netbox
+        with:
           url: ${{ inputs.netbox }}/api/dcim/devices/?name=${{ each.key }}
       - name: Create
         for_each: ${{ units.hosts.outputs.servers.filter(k, steps.find[k].outputs.body.count == 0) }}
-        netbox:
+        uses: netbox
+        with:
           method: POST
           url: ${{ inputs.netbox }}/api/dcim/devices/
           status_code: [201]
@@ -130,7 +133,8 @@ tasks:
               fqdn: ${{ units.dns.outputs.fqdns[each.value] }}
       - name: Update
         for_each: ${{ units.hosts.outputs.servers.filter(k, steps.find[k].outputs.body.count > 0) }}
-        netbox:
+        uses: netbox
+        with:
           method: PATCH
           url: ${{ inputs.netbox }}/api/dcim/devices/${{ steps.find[each.value].outputs.body.results[0].id }}/
           body:
@@ -143,12 +147,14 @@ tasks:
     description: Write monitoring targets, an env file, and the admin WireGuard config
     steps:
       - name: Prometheus targets
-        write:
+        uses: write
+        with:
           path: out/edge-targets.json
           format: json
           content: "${{ [{'targets': units.hosts.outputs.servers.map(k, units.dns.outputs.fqdns[k] + ':9100'), 'labels': {'job': 'node'}}] }}"
       - name: Env for the monitoring stack
-        write:
+        uses: write
+        with:
           path: out/edge.env
           format: dotenv
           content:

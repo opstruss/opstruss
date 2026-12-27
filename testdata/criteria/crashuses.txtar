@@ -105,6 +105,7 @@ wait
 -- yes --
 yes
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 inputs:
   rev: {type: string}
@@ -117,7 +118,8 @@ tasks:
       tag: {type: string}
     steps:
       - id: c
-        http:
+        uses: http
+        with:
           url: "http://127.0.0.1:${{ file('port') }}/resources"
           method: POST
           headers: {Idempotency-Key: "${{ opstruss.state_key }}"}
@@ -136,6 +138,7 @@ units:
     with: {tag: "${{ inputs.rev }}"}
     destroy: [fakecloud, destroy, cloud]
 -- moved.yaml --
+opstruss: "0.2"
 name: shop
 inputs:
   rev: {type: string}
@@ -148,7 +151,8 @@ tasks:
       tag: {type: string}
     steps:
       - id: c
-        http:
+        uses: http
+        with:
           url: "http://127.0.0.1:${{ file('port') }}/resources"
           method: POST
           headers: {Idempotency-Key: "${{ opstruss.state_key }}"}

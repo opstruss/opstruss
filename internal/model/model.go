@@ -43,7 +43,7 @@ type Input struct {
 	Description string            `json:"description,omitempty"`
 	Required    bool              `json:"required,omitempty"`
 	Default     any               `json:"default,omitempty"`
-	Env         string            `json:"env,omitempty"`
+	FromEnv     string            `json:"from_env,omitempty"`
 	Enum        []any             `json:"enum,omitempty"`
 	Pattern     string            `json:"pattern,omitempty"`
 	Minimum     *float64          `json:"minimum,omitempty"`
@@ -108,17 +108,18 @@ type EncryptionKey struct {
 	Sops map[string]string
 }
 
-// Secret is one secret source: sops, env, run, or a call of a plugin task.
+// Secret is one secret source: sops, from_env, run, or a task of a plugin.
 type Secret struct {
-	Sops    string   `json:"sops,omitempty"`
-	Field   string   `json:"field,omitempty"`
-	EnvName string   `json:"-"`
-	Env     Env      `json:"-"`
-	Run     *Command `json:"run,omitempty"`
-	Pass    []string `json:"pass,omitempty"`
-	Dir     string   `json:"dir,omitempty"`
-	Shell   Shell    `json:"shell,omitzero"`
-	Calls   Calls    `json:"-"`
+	Sops    string         `json:"sops,omitempty"`
+	Field   string         `json:"field,omitempty"`
+	FromEnv string         `json:"from_env,omitempty"`
+	Env     Env            `json:"env,omitempty"`
+	Run     *Command       `json:"run,omitempty"`
+	Uses    string         `json:"uses,omitempty"`
+	With    map[string]any `json:"with,omitempty"`
+	Pass    []string       `json:"pass,omitempty"`
+	Dir     string         `json:"dir,omitempty"`
+	Shell   Shell          `json:"shell,omitzero"`
 }
 
 // Daemon configures the daemon of a stack.
@@ -250,18 +251,15 @@ type Unit struct {
 	Target *Target `json:"-"`
 }
 
-// Calls holds the keys of a task, step, secret source, or watch source that
-// are not keywords: calls of a task by name, with their inputs. Exactly one
-// is allowed where a call stands for the whole object.
-type Calls map[string]map[string]any
-
-// Task is a verb: exactly one of run, steps, or one call of a task.
+// Task is a verb: exactly one of run, steps, or uses, the one task it calls.
 type Task struct {
 	Description     string             `json:"description,omitempty"`
 	Inputs          map[string]*Input  `json:"inputs,omitempty"`
 	Outputs         map[string]*Output `json:"outputs,omitempty"`
 	Run             *Command           `json:"run,omitempty"`
 	Steps           []*Step            `json:"steps,omitempty"`
+	Uses            string             `json:"uses,omitempty"`
+	With            map[string]any     `json:"with,omitempty"`
 	Shell           Shell              `json:"shell,omitzero"`
 	Dir             string             `json:"dir,omitempty"`
 	Env             Env                `json:"env,omitempty"`
@@ -285,8 +283,7 @@ type Task struct {
 	ContinueOnError bool               `json:"continue_on_error,omitempty"`
 	Internal        bool               `json:"internal,omitempty"`
 	// Global runs the task in GlobalScope rather than in a stack.
-	Global bool  `json:"global,omitempty"`
-	Calls  Calls `json:"-"`
+	Global bool `json:"global,omitempty"`
 }
 
 // Concurrency limits runs of a task; Group gives one lock per value.
@@ -295,12 +292,15 @@ type Concurrency struct {
 	Mode  string `json:"mode,omitempty"`
 }
 
-// Step is one step: exactly one of run, task, block, or one call of a task.
+// Step is one step: exactly one of run, uses, task, or block. Uses calls a
+// built-in task or a task of a plugin, and Task one of the project or of
+// its units.
 type Step struct {
 	Name            string             `json:"name,omitempty"`
 	ID              string             `json:"id,omitempty"`
 	If              any                `json:"if,omitempty"`
 	Run             *Command           `json:"run,omitempty"`
+	Uses            string             `json:"uses,omitempty"`
 	Task            string             `json:"task,omitempty"`
 	Block           []*Step            `json:"block,omitempty"`
 	Rescue          []*Step            `json:"rescue,omitempty"`
@@ -323,7 +323,6 @@ type Step struct {
 	ChangedWhen     any                `json:"changed_when,omitempty"`
 	ContinueOnError bool               `json:"continue_on_error,omitempty"`
 	Outputs         map[string]*Output `json:"outputs,omitempty"`
-	Calls           Calls              `json:"-"`
 }
 
 // TaskOf is the task of p that the task: step s calls, or nil when s calls
@@ -375,16 +374,23 @@ type Signature struct {
 	Prefix    string `json:"prefix,omitempty"`
 }
 
-// Watch has exactly one source: unit, paths, or one call of a task.
+// Watch has exactly one source: unit, paths, or from.
 type Watch struct {
 	Unit     string         `json:"unit,omitempty"`
 	Paths    []PathItem     `json:"paths,omitempty"`
+	From     *WatchFrom     `json:"from,omitempty"`
 	Stream   string         `json:"stream,omitempty"`
 	If       any            `json:"if,omitempty"`
 	Batch    string         `json:"batch,omitempty"`
 	Debounce string         `json:"debounce,omitempty"`
 	With     map[string]any `json:"with,omitempty"`
-	Calls    Calls          `json:"-"`
+}
+
+// WatchFrom is a program that writes a line per event: command, or a task
+// of a plugin.
+type WatchFrom struct {
+	Uses string         `json:"uses"`
+	With map[string]any `json:"with,omitempty"`
 }
 
 type After struct {
@@ -411,7 +417,7 @@ type Plugin struct {
 	Description string                        `json:"description,omitempty"`
 	Level       string                        `json:"opstruss,omitempty"`
 	Requires    []string                      `json:"requires,omitempty"`
-	Env         []string                      `json:"env,omitempty"`
+	Pass        []string                      `json:"pass,omitempty"`
 	State       string                        `json:"state,omitempty"`
 	Inputs      map[string]*Input             `json:"inputs,omitempty"`
 	Outputs     PluginOutputs                 `json:"outputs,omitempty"`

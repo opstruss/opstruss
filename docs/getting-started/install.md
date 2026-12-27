@@ -131,14 +131,14 @@ the file:
 ```
 
 Each command that reads the project writes that file again when what
-the project uses changes, so each `with:` and each call of a task
-completes the inputs of the plugin, component, or task it names, with
+the project uses changes, so each `uses:` completes the names, and each
+`with:` the inputs of the plugin, component, or task beside it, with
 their descriptions. In a fresh clone, `opstruss init`, or any command
 that reads the project, writes it. An include file in a
 subdirectory names it from there, as `$schema=../.opstruss/schema.json`.
 
 The schema without what a project uses is
-`https://opstruss.github.io/v0.1/schema/project.json`, and that of
+`https://opstruss.github.io/v0.2/schema/project.json`, and that of
 `opstruss.plugin.yaml` is `plugin.json` in the same place.
 
 ## Files and directories

@@ -459,14 +459,14 @@ func (e *engine) callTask(ctx context.Context, name string, t *model.Task, dir s
 		given = map[string]any{}
 	}
 	if c.plugin == nil {
-		// An input without a value reads the environment through its env:,
+		// An input without a value reads the environment through its from_env:,
 		// which only the project's own files write.
 		for _, k := range slices.Sorted(maps.Keys(t.Inputs)) {
 			in := t.Inputs[k]
-			if _, ok := given[k]; ok || in.Env == "" {
+			if _, ok := given[k]; ok || in.FromEnv == "" {
 				continue
 			}
-			text, ok := e.opts.LookupEnv(in.Env)
+			text, ok := e.opts.LookupEnv(in.FromEnv)
 			if !ok {
 				continue
 			}
@@ -475,7 +475,7 @@ func (e *engine) callTask(ctx context.Context, name string, t *model.Task, dir s
 			}
 			v, err := model.ParseText(text, in.Type)
 			if err != nil {
-				return fail(fmt.Errorf("input %s: %s: %w", k, in.Env, err))
+				return fail(fmt.Errorf("input %s: %s: %w", k, in.FromEnv, err))
 			}
 			given[k] = v
 		}
@@ -690,13 +690,11 @@ func (e *engine) taskOnce(ctx context.Context, name, label string, t *model.Task
 			env: env, pass: pass, stdin: t.Stdin, inputs: scope.Vars["inputs"].(map[string]any), outputs: t.Outputs,
 			retry: t.Retry, failedWhen: t.FailedWhen, changedWhen: t.ChangedWhen, stop: stop, tty: tty, sudo: t.Sudo, unit: c.unit,
 			plugin: c.plugin, unitRun: c.unitRun}, scope)
-	case len(t.Calls) == 1:
+	case t.Uses != "":
 		// A task that calls one task passes on its outputs.
-		for callee, args := range t.Calls {
-			res = e.callByName(ctx, progSpec{frame: c.where(e), label: label, task: name, callID: c.id, shell: t.Shell, dir: t.Dir, base: dir, env: env,
-				pass: pass, stdin: t.Stdin, retry: t.Retry, failedWhen: t.FailedWhen, changedWhen: t.ChangedWhen,
-				stop: stop, tty: tty, sudo: t.Sudo, unit: c.unit, plugin: c.plugin, unitRun: c.unitRun}, callee, args, scope)
-		}
+		res = e.callByName(ctx, progSpec{frame: c.where(e), label: label, task: name, callID: c.id, shell: t.Shell, dir: t.Dir, base: dir, env: env,
+			pass: pass, stdin: t.Stdin, retry: t.Retry, failedWhen: t.FailedWhen, changedWhen: t.ChangedWhen,
+			stop: stop, tty: tty, sudo: t.Sudo, unit: c.unit, plugin: c.plugin, unitRun: c.unitRun}, t.Uses, t.With, scope)
 	default:
 		res = e.stepsWithRetry(ctx, name, label, t, dir, scope, c)
 	}
@@ -998,13 +996,11 @@ func (tc *taskCtx) stepOnce(ctx context.Context, s *model.Step, label string, d 
 		res = tc.e.program(ctx, progSpec{frame: tc.c.where(tc.e), label: tc.label, step: label, task: tc.name, callID: tc.c.id, cmd: s.Run, shell: d.shell, dir: d.dir, base: tc.dir,
 			env: d.env, pass: d.pass, stdin: s.Stdin, outputs: s.Outputs, retry: s.Retry, tty: d.tty, sudo: d.sudo, stop: d.stop,
 			failedWhen: s.FailedWhen, changedWhen: s.ChangedWhen, unit: tc.c.unit, plugin: tc.c.plugin, unitRun: tc.c.unitRun}, scope)
-	case len(s.Calls) == 1:
+	case s.Uses != "":
 		d := d.with(s.Shell, s.Dir, s.Env, s.Pass, s.TTY, s.Sudo)
-		for callee, args := range s.Calls {
-			res = tc.e.callByName(ctx, progSpec{frame: tc.c.where(tc.e), label: tc.label, step: label, task: tc.name, callID: tc.c.id, shell: d.shell, dir: d.dir,
-				base: tc.dir, env: d.env, pass: d.pass, stdin: s.Stdin, retry: s.Retry, failedWhen: s.FailedWhen, tty: d.tty, sudo: d.sudo, stop: d.stop,
-				changedWhen: s.ChangedWhen, unit: tc.c.unit, plugin: tc.c.plugin, unitRun: tc.c.unitRun}, callee, args, scope)
-		}
+		res = tc.e.callByName(ctx, progSpec{frame: tc.c.where(tc.e), label: tc.label, step: label, task: tc.name, callID: tc.c.id, shell: d.shell, dir: d.dir,
+			base: tc.dir, env: d.env, pass: d.pass, stdin: s.Stdin, retry: s.Retry, failedWhen: s.FailedWhen, tty: d.tty, sudo: d.sudo, stop: d.stop,
+			changedWhen: s.ChangedWhen, unit: tc.c.unit, plugin: tc.c.plugin, unitRun: tc.c.unitRun}, s.Uses, s.With, scope)
 	case s.Task != "":
 		res = tc.e.try(ctx, progSpec{frame: tc.c.where(tc.e), label: tc.label, step: label, task: tc.name, retry: s.Retry,
 			failedWhen: s.FailedWhen, changedWhen: s.ChangedWhen, plugin: tc.c.plugin, callID: tc.c.id}, scope, func(_ progSpec, scope *expr.Scope) (*taskResult, map[string]any, error) {
@@ -1331,8 +1327,8 @@ func flagHint(decl map[string]*model.Input, given map[string]any, err error) err
 		flag := model.FlagName(k)
 		how := fmt.Sprintf("pass --%s <%s>", flag, cmp.Or(in.Type, "value"))
 		switch {
-		case in.Sensitive && in.Env != "":
-			how = "set $" + in.Env + ", or answer it at a terminal"
+		case in.Sensitive && in.FromEnv != "":
+			how = "set $" + in.FromEnv + ", or answer it at a terminal"
 		case in.Sensitive:
 			how = "answer it at a terminal"
 		case in.Type == "boolean":

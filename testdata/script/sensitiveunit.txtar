@@ -88,9 +88,10 @@ stdout '"id": "m-1"'
 ! stdout '1234-5678'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: app
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
   break: {type: boolean, default: false}
 outputs:
   auth: ${{ units.api.outputs.auth }}
@@ -127,11 +128,13 @@ units:
       x: {type: integer}
 tasks:
   remember:
-    kv: {key: tok, value: '${{ inputs.token }}'}
+    uses: kv
+    with: {key: tok, value: '${{ inputs.token }}'}
   recall:
     steps:
       - id: r
-        kv: {key: tok}
+        uses: kv
+        with: {key: tok}
       - run: echo "recalled $V"
         env: {V: '${{ steps.r.outputs.value }}'}
 -- plugins/echo/opstruss.plugin.yaml --
@@ -157,9 +160,10 @@ units:
     outputs:
       len: {type: string}
 -- norule/opstruss.yaml --
+opstruss: "0.2"
 name: norule
 inputs:
-  token: {type: string, sensitive: true, env: TOKEN}
+  token: {type: string, sensitive: true, from_env: TOKEN}
 units:
   plain:
     run: echo plain

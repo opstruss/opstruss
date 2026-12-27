@@ -156,6 +156,7 @@ source "qemu" "base" {
 }
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: images
 description: Ready-to-use base images for Docker, LXC, and VMs
 
@@ -183,7 +184,7 @@ inputs:
 
 secrets:
   team_webhook:
-    env: TEAM_WEBHOOK
+    from_env: TEAM_WEBHOOK
 
 units:
   image:
@@ -227,7 +228,8 @@ tasks:
     internal: true
     for_each: ${{ inputs.targets }}        # paralel; hasil per target di steps.<id>['<target>']
     max_parallel: 2                        # disk VM besar: dua scan sekaligus
-    trivy.scan:                            # task satu panggilan: output scan diteruskan apa adanya
+    uses: trivy.scan                       # task satu panggilan: output scan diteruskan apa adanya
+    with:
       kind: ${{ units.image[each.value].outputs.kind }}
       ref: ${{ units.image[each.value].outputs.ref }}
 
@@ -250,7 +252,8 @@ tasks:
         task: scan-all                     # steps.scan['<target>']: map hasil per instance
       - name: Gate
         id: gate
-        set:
+        uses: set
+        with:
           blocked: ${{ inputs.targets.filter(t, steps.scan[t].outputs.findings > 0) }}
       - name: Publish
         if: size(steps.gate.outputs.blocked) == 0
@@ -268,34 +271,40 @@ tasks:
               url:
                 from: stdout
           - name: Release notes
-            write:
+            uses: write
+            with:
               path: dist/${{ inputs.version }}.json
               format: json
               content:
                 version: ${{ inputs.version }}
                 images: "${{ inputs.targets.map(t, {'target': t, 'url': steps.promote[t].outputs.url, 'sha256': units.image[t].outputs.sha256}) }}"
-          - team:
+          - uses: team
+            with:
               body:
                 text: "images ${{ inputs.version }} dirilis: ${{ inputs.targets.join(', ') }}"
         rescue:
-          - team:
+          - uses: team
+            with:
               body:
                 text: "images ${{ inputs.version }}: publish gagal, lihat run ${{ opstruss.run }}"
       - name: Blocked
         if: size(steps.gate.outputs.blocked) > 0
-        team:
+        uses: team
+        with:
           body:
             text: "images ${{ inputs.version }} ditahan scan: ${{ steps.gate.outputs.blocked.join(', ') }}"
       - name: Fail the run when blocked
-        assert:
+        uses: assert
+        with:
           that: size(steps.gate.outputs.blocked) == 0
           msg: release blocked by scan findings
 -- plugins/trivy/opstruss.plugin.yaml --
 # plugins/trivy/opstruss.plugin.yaml
+opstruss: "0.2"
 name: trivy
 description: Scan images, root filesystems, and VM disks with Trivy
 requires: [trivy, jq, aws]
-env:                                       # permintaan; baru diteruskan bila project memberi pass:
+pass:                                       # permintaan; baru diteruskan bila project memberi pass:
   - AWS_PROFILE
   - AWS_REGION
   - AWS_ACCESS_KEY_ID

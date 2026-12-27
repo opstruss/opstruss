@@ -114,6 +114,7 @@ case "$*" in
 esac
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: metrics
 description: Daily shop orders into Postgres, with checks and backfill
 
@@ -168,7 +169,8 @@ tasks:
     steps:
       - name: Days
         id: days
-        set:
+        uses: set
+        with:
           list: "${{ cel.bind(start, timestamp(inputs.from + 'T00:00:00Z'), lists.range((timestamp(inputs.to + 'T00:00:00Z') - start).getHours() / 24 + 1).map(i, (start + duration(string(i * 24) + 'h')).strftime('%Y-%m-%d'))) }}"
       - name: Load
         id: load
@@ -177,7 +179,8 @@ tasks:
           days: ${{ steps.days.outputs.list }}
         continue_on_error: true
       - name: Report
-        slack:
+        uses: slack
+        with:
           body:
             text: "backfill ${{ inputs.from }} sampai ${{ inputs.to }}: ${{ steps.load.transformList(d, r, d + '=' + r.outcome).join(', ') }}"
 
@@ -243,11 +246,13 @@ tasks:
         outputs:
           result: {from: stdout, format: json}
       - name: Quality gate
-        assert:
+        uses: assert
+        with:
           that: steps.check.outputs.result[0].rows > 0 && steps.check.outputs.result[0].ratio > 0.5 && steps.check.outputs.result[0].ratio < 2.0
           msg: "order ${{ inputs.day }} tidak wajar: ${{ toJSON(steps.check.outputs.result[0]) }}"
       - name: Report
-        slack:
+        uses: slack
+        with:
           body:
             text: "${{ inputs.day }}: ${{ steps.check.outputs.result[0].rows }} order, rasio ${{ steps.check.outputs.result[0].ratio }}"
 -- etl/extract.sh --

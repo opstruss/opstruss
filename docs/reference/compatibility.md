@@ -67,7 +67,7 @@ OpsTruss. Plugins and components have versions of their own, as
 
 Each `opstruss.yaml`, `opstruss.plugin.yaml`, and `opstruss.catalog.yaml`
 names the version of OpsTruss it is written for, such as
-`opstruss: "0.1"`. It is the oldest version that reads the file:
+`opstruss: "0.2"`. It is the oldest version that reads the file:
 
 - An older OpsTruss refuses the file before it reads the rest, so what a
   newer version added fails as the version it needs.
@@ -75,6 +75,11 @@ names the version of OpsTruss it is written for, such as
   the later level in the file, and `validate` names it. In 0.x the level
   does not keep the old meaning of what a minor release changed.
 - A file without it has the level `0.1`.
+- A file of `include:` has the level of the `opstruss.yaml` that includes
+  it, and does not write one.
+- It is written in the file itself, as text: OpsTruss reads it before the
+  rest, so `validate` refuses one that a merge key (`<<`) or an alias
+  gives.
 
 ## The withdrawn v1 series
 
@@ -84,7 +89,8 @@ all that it had. The releases and [their docs](https://opstruss.github.io/v1.0/)
 stay where they are, but get no fixes, and the Go command marks every v1
 version as retracted.
 
-To move from 1.0.0, install 0.1.0 or later and change two lines:
+To move from 1.0.0, change two lines for 0.1.0, then follow the upgrade
+notes of each later minor release:
 
 - `opstruss: "0.1"` in each file. The levels `1.0` and `1.1` read as
   `0.1`, and `validate` and each run warn about them in the files of the
@@ -97,7 +103,7 @@ again. The two changes above do run some: a unit whose plugin changes its
 manifest runs once more, one of the catalog after the move to `@v0.1`, and
 one of your own plugin after `"0.1"` in its `opstruss.plugin.yaml`.
 
-OpsTruss 1.0.0 takes a file with `opstruss: "0.1"` too, and fails at a key
+OpsTruss 1.0.0 takes a file with a level of 0.x too, and fails at a key
 that came later as an unknown key, not as the version it needs.
 
 ## Platforms and tools

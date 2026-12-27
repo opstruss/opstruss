@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"reflect"
-	"strings"
 )
 
 // decodeValue decodes a validated document into v. Numbers stay exact
@@ -105,68 +104,16 @@ func numbers(v any) any {
 	return v
 }
 
-// jsonKeys returns the keys that a struct type decodes.
-func jsonKeys(t reflect.Type) map[string]bool {
-	keys := map[string]bool{}
-	for i := range t.NumField() {
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
-		if name != "" && name != "-" {
-			keys[name] = true
-		}
+// assertConditions writes each condition of assert.that in with, when uses
+// is assert, as the expression it is: that is a condition key, which, like
+// if, may be written without ${{ }}.
+func assertConditions(uses string, with map[string]any) {
+	if uses != "assert" && uses != "opstruss.assert" {
+		return
 	}
-	return keys
-}
-
-// decodeCalls decodes the keys of b that are fields of v, a pointer to a
-// struct, and returns the others as calls; x-* keys are ignored.
-func decodeCalls(b []byte, v any) (Calls, error) {
-	var raw map[string]json.RawMessage
-	if err := decodeJSON(b, &raw); err != nil {
-		return nil, err
-	}
-	known := jsonKeys(reflect.TypeOf(v).Elem())
-	fields := map[string]json.RawMessage{}
-	var calls Calls
-	for k, m := range raw {
-		switch {
-		case known[k] && (k != "global" || !isObject(m)):
-			fields[k] = m
-		case strings.HasPrefix(k, "x-"):
-		default:
-			var args map[string]any
-			if err := decodeJSON(m, &args); err != nil {
-				return nil, fmt.Errorf("%s: %w", k, err)
-			}
-			if k == "assert" || k == "opstruss.assert" {
-				assertConditions(args)
-			}
-			if calls == nil {
-				calls = Calls{}
-			}
-			calls[k] = args
-		}
-	}
-	fb, err := json.Marshal(fields)
-	if err != nil {
-		return nil, err
-	}
-	return calls, decodeJSON(fb, v)
-}
-
-// isObject says whether m is a JSON object: global: with one is a call of
-// a task named so in uses:, as 1.0.0 read it, rather than the key.
-func isObject(m json.RawMessage) bool {
-	b := bytes.TrimSpace(m)
-	return len(b) > 0 && b[0] == '{'
-}
-
-// assertConditions writes each condition of assert.that as the expression
-// it is: that is a condition key, which, like if, may be written without
-// ${{ }}.
-func assertConditions(args map[string]any) {
-	switch that := args["that"].(type) {
+	switch that := with["that"].(type) {
 	case string:
-		args["that"] = condition(that)
+		with["that"] = condition(that)
 	case []any:
 		for i, c := range that {
 			if s, ok := c.(string); ok {
@@ -354,48 +301,14 @@ func (o *PluginOutputs) UnmarshalJSON(b []byte) error {
 
 func (t *Task) UnmarshalJSON(b []byte) error {
 	type plain Task
-	calls, err := decodeCalls(b, (*plain)(t))
-	t.Calls = calls
+	err := decodeJSON(b, (*plain)(t))
+	assertConditions(t.Uses, t.With)
 	return err
 }
 
 func (s *Step) UnmarshalJSON(b []byte) error {
 	type plain Step
-	calls, err := decodeCalls(b, (*plain)(s))
-	s.Calls = calls
-	return err
-}
-
-func (w *Watch) UnmarshalJSON(b []byte) error {
-	type plain Watch
-	calls, err := decodeCalls(b, (*plain)(w))
-	w.Calls = calls
-	return err
-}
-
-// UnmarshalJSON reads env as the name of a variable for an env source, and
-// as variables for the program of a run source.
-func (s *Secret) UnmarshalJSON(b []byte) error {
-	var raw map[string]json.RawMessage
-	if err := decodeJSON(b, &raw); err != nil {
-		return err
-	}
-	if env, ok := raw["env"]; ok {
-		delete(raw, "env")
-		if isString(env) {
-			if err := json.Unmarshal(env, &s.EnvName); err != nil {
-				return err
-			}
-		} else if err := decodeJSON(env, &s.Env); err != nil {
-			return err
-		}
-	}
-	rest, err := json.Marshal(raw)
-	if err != nil {
-		return err
-	}
-	type plain Secret
-	calls, err := decodeCalls(rest, (*plain)(s))
-	s.Calls = calls
+	err := decodeJSON(b, (*plain)(s))
+	assertConditions(s.Uses, s.With)
 	return err
 }

@@ -370,8 +370,8 @@ func (a *app) readEvent(s string) (map[string]any, error) {
 func (a *app) sensitiveHow(decls []*model.Input) string {
 	how := "answer at the terminal"
 	for _, d := range decls {
-		if d.Env != "" {
-			return "set $" + d.Env + ", or " + how
+		if d.FromEnv != "" {
+			return "set $" + d.FromEnv + ", or " + how
 		}
 	}
 	return how
@@ -413,7 +413,7 @@ func summary(t *model.Task) string {
 		}
 		text = "steps: " + strings.Join(names, ", ")
 	default:
-		text = strings.Join(slices.Sorted(maps.Keys(t.Calls)), ", ")
+		text = t.Uses
 	}
 	if r := []rune(text); len(r) > 50 {
 		text = string(r[:49]) + "…"

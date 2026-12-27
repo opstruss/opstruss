@@ -101,7 +101,7 @@ exec opstruss state list
 ! stdout nn
 
 -- one/opstruss.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 units:
   api:
@@ -111,9 +111,10 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- local.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 units:
   api:
@@ -123,9 +124,10 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- fake.yaml --
-opstruss: "0.1"
+opstruss: "0.2"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -138,7 +140,8 @@ units:
 tasks:
   remember:
     steps:
-      - kv: {key: last, value: hello}
+      - uses: kv
+        with: {key: last, value: hello}
 -- a/opstruss.yaml --
 opstruss: "0.1"
 name: shared

@@ -78,6 +78,7 @@ POST /repos/acme/web/issues/* 201 {"id": 1}
 GET /repos/acme/web/pulls 200 [{"number": 813}]
 -- opstruss.yaml --
 # opstruss.yaml
+opstruss: "0.2"
 name: previews
 description: One preview environment per open pull request of acme/web
 
@@ -150,7 +151,8 @@ tasks:
           sha: ${{ event.body.pull_request.head.sha }}
       - name: Comment the URL
         if: event.body.action == 'opened' && !steps.update.outputs.refused
-        github:
+        uses: github
+        with:
           method: POST
           url: http://127.0.0.1:18901/repos/${{ inputs.repo }}/issues/${{ event.body.pull_request.number }}/comments
           status_code: [201]
@@ -158,7 +160,8 @@ tasks:
             body: "Preview: https://pr-${{ event.body.pull_request.number }}.${{ inputs.domain }}"
       - name: Comment the limit
         if: steps.update.outputs.refused
-        github:
+        uses: github
+        with:
           method: POST
           url: http://127.0.0.1:18901/repos/${{ inputs.repo }}/issues/${{ event.body.pull_request.number }}/comments
           status_code: [201]
@@ -209,7 +212,8 @@ tasks:
           removed: {type: array}
           refused: {type: boolean}
       - name: Store the desired set
-        kv:
+        uses: kv
+        with:
           key: previews
           value: ${{ steps.set.outputs.value }}
       - name: Apply
@@ -223,7 +227,8 @@ tasks:
     steps:
       - name: Open pull requests
         id: open
-        github:
+        uses: github
+        with:
           url: http://127.0.0.1:18901/repos/${{ inputs.repo }}/pulls?state=open&per_page=100
       - name: Sweep
         id: sweep
@@ -233,7 +238,8 @@ tasks:
           open: "${{ steps.open.outputs.body.map(p, 'pr-' + string(p.number)) }}"
       - name: Report
         if: size(steps.sweep.outputs.removed) > 0
-        log:
+        uses: log
+        with:
           msg: "sweep membongkar ${{ steps.sweep.outputs.removed.join(', ') }}"
 -- scripts/previews.sh --
 #!/usr/bin/env bash

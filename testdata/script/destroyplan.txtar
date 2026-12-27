@@ -30,6 +30,7 @@ exec opstruss a-and-b
 stdout '^default/site\[b\]: the plan changed since this run read it, stopped at plan$'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 units:
   site:
@@ -38,9 +39,11 @@ units:
     destroy: echo "destroy ${OPSTRUSS_ADDRESS#default/site}" | tr -d '[]' >> destroys
 tasks:
   only-a:
-    kv: {key: sites, value: [a]}
+    uses: kv
+    with: {key: sites, value: [a]}
   a-and-b:
-    kv: {key: sites, value: [a, b]}
+    uses: kv
+    with: {key: sites, value: [a, b]}
   review:
     steps:
       - id: plan

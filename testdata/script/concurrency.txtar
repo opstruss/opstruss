@@ -42,6 +42,7 @@ exec opstruss up --yes
 stdout '^default/twin\[b\]: up: done$'
 
 -- opstruss.yaml --
+opstruss: "0.2"
 name: shop
 uses:
   pair: ./pair
@@ -59,7 +60,8 @@ tasks:
     run: [./meet.sh, '${{ inputs.dir }}', '${{ inputs.name }}']
   fan:
     for_each: [a, b]
-    pair.meet: {name: '${{ each.value }}', dir: plugin}
+    uses: pair.meet
+    with: {name: '${{ each.value }}', dir: plugin}
   hold-skip:
     concurrency: skip
     run: touch started-skip; sleep 1

@@ -28,8 +28,7 @@ func TestSchemaPage(t *testing.T) {
 						"needs": {"type": "array", "items": {"$ref": "#/$defs/name"}},
 						"ready": {"type": "object", "properties": {"tcp": {"description": "A port.", "type": "string"}}}
 					},
-					"additionalProperties": {"$ref": "#/$defs/call"}},
-				"call": {"type": "object"}
+					"additionalProperties": false}
 			}}`,
 		"plugin.json": `{"title": "opstruss.plugin.yaml", "type": "object",
 			"properties": {"name": {"$ref": "project.json#/$defs/name"}, "unit": {"$ref": "project.json#/$defs/unit"}}}`,
@@ -48,7 +47,6 @@ func TestSchemaPage(t *testing.T) {
 		"| `run` (required) | list of string | The \\*program\\*, as &lt;cmd&gt;. |\n",
 		"| `needs` | list of string |  |\n",
 		"| `ready` | [Unit › ready](#unit-ready) |",
-		"Any other key is a call of a task by that name",
 		"## Unit › ready {#unit-ready}\n",
 	} {
 		if !strings.Contains(project, want) {

@@ -121,7 +121,7 @@ func Find(dir string) (string, error) {
 // Stacks returns the stack names of the project in dir.
 func Stacks(dir string) ([]string, error) {
 	// Problems against the schema are for Load to report with the rest.
-	root, _, err := readDocument(dir, FileName, schema.Project, "", nil)
+	root, err := parseDocument(dir, FileName, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func readProject(dir, stack string, session *sources.Session, check bool) (*Proj
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = real
 	}
-	root, probs, err := readDocument(dir, FileName, schema.Project, "", nil)
+	root, err := parseDocument(dir, FileName, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -242,12 +242,16 @@ func readProject(dir, stack string, session *sources.Session, check bool) (*Proj
 		p.doc[k] = v
 		p.originsOf(root, []string{k}, v)
 	}
-	probs = append(probs, p.include(root, []string{"include"})...)
+	uses, probs, err := p.include()
+	if err != nil {
+		return nil, err
+	}
 	p.top, p.stackWith = sections(p.doc), stackInputs(root.value)
 	var stackDoc map[string]any
 	if !global {
 		stackDoc, _ = mapAt(root.value, "stacks", stack)
-		probs = append(probs, p.include(root, []string{"stacks", stack, "include"})...)
+		added, found := p.included([]string{"stacks", stack, "include"})
+		probs = append(append(probs, found...), p.mergeAll(added, uses)...)
 		p.overlay(root, stack, stackDoc)
 	}
 	if len(probs) > 0 {
@@ -307,7 +311,7 @@ func readComponent(base, dir, stack string, session *sources.Session, owner *sou
 			return nil, nil, err
 		}
 	}
-	root, probs, err := readDocument(base, rel, schema.Project, "", session)
+	root, err := parseDocument(base, rel, session)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -320,7 +324,10 @@ func readComponent(base, dir, stack string, session *sources.Session, owner *sou
 		p.doc[k] = v
 		p.originsOf(root, []string{k}, v)
 	}
-	probs = append(probs, p.include(root, []string{"include"})...)
+	_, probs, err := p.include()
+	if err != nil {
+		return nil, nil, err
+	}
 	if len(probs) > 0 {
 		return nil, probs, nil
 	}
@@ -406,15 +413,27 @@ func ValidateWith(ctx context.Context, dir string, opts sources.Options) (Proble
 	return warns, nil
 }
 
-// readDocument reads and parses a file, and returns how it differs from
-// its schema at level, or at the level that the file says when level is
-// empty; the document comes back with them, so the files it includes are
-// still checked.  A file inside a source that src fetched is named by its
-// address in problems, not by the path of its copy in the cache.
-func readDocument(dir, rel string, k schema.Kind, level string, src *sources.Session) (*document, Problems, error) {
-	data, err := os.ReadFile(filepath.Join(dir, rel))
+// readDocument reads and parses a file that includes no other, and returns
+// how it differs from its schema.
+func readDocument(dir, rel string, k schema.Kind, src *sources.Session) (*document, Problems, error) {
+	doc, err := parseDocument(dir, rel, src)
 	if err != nil {
 		return nil, nil, err
+	}
+	probs, err := doc.check(k, doc, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	return doc, probs, nil
+}
+
+// parseDocument reads and parses a file.  A file inside a source that src
+// fetched is named by its address in problems, not by the path of its copy
+// in the cache.
+func parseDocument(dir, rel string, src *sources.Session) (*document, error) {
+	data, err := os.ReadFile(filepath.Join(dir, rel))
+	if err != nil {
+		return nil, err
 	}
 	name := rel
 	if src != nil {
@@ -424,41 +443,79 @@ func readDocument(dir, rel string, k schema.Kind, level string, src *sources.Ses
 	}
 	doc, err := parseYAML(data, name)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	doc.file = rel
-	if level == "" {
-		level = schema.LevelOf(doc.value)
-	}
-	found, err := schema.ValidateAt(k, doc.value, level)
+	return doc, nil
+}
+
+// check returns how d differs from the schema of k at the level that root
+// says, d itself or the file that includes it; uses is the uses: of the
+// files that d is one of.
+func (d *document) check(k schema.Kind, root *document, uses map[string]any) (Problems, error) {
+	found, err := schema.ValidateAt(k, d.value, schema.LevelOf(root.value))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	var probs Problems
+	var call []string // the path of the last former call, which explains what is wrong in it
 	for _, f := range found {
-		msg := f.Message
-		// A key that is not a keyword reads as a call of a task, so an
-		// Ansible keyword fails as one; say what OpsTruss writes instead.
-		if n := len(f.Path); n >= 3 && (f.Path[n-3] == "steps" || f.Path[n-3] == "tasks" || f.Path[n-2] == "steps") {
-			if hint, ok := ansibleHint(f.Path[n-1]); ok {
-				msg = hint
-			}
+		if n := len(call); n > 0 && len(f.Path) >= n && slices.Equal(f.Path[:n], call) {
+			continue
 		}
-		if hint, ok := schemaHint(f.Path, f.Message, doc.value); ok {
-			msg = hint
-		} else if k == schema.Include && slices.Equal(f.Path, []string{"include"}) {
-			msg = "an included file cannot include others; list it in include: of " + FileName
-		} else if msg == f.Message && len(f.Known) > 0 {
-			// A typo of a key, or of a value of an enum.
-			word, _ := valueAt(doc.value, f.Path).(string)
-			if f.Message == "unknown key" {
-				word = f.Path[len(f.Path)-1]
-			}
-			msg += expr.DidYouMean(word, f.Known)
+		msg, former := formerCall(f, d.value, uses)
+		if former {
+			call = f.Path
+		} else {
+			msg, former = d.envHint(k, f)
 		}
-		probs = append(probs, doc.problem(f.Path, "%s", msg))
+		if msg == "" {
+			msg = d.explain(k, f)
+		}
+		if f.Since != "" && !former {
+			msg += " " + d.levelText(root)
+		}
+		pr := d.problem(f.Path, "%s", msg)
+		pr.former = former
+		probs = append(probs, pr)
 	}
-	return doc, probs, nil
+	return probs, nil
+}
+
+// levelText says where the level of d is, in d itself or in root, which
+// includes it, and which one it is.
+func (d *document) levelText(root *document) string {
+	where, says := "in this file", "has none"
+	if root != d {
+		where = "in " + root.name
+	}
+	if root.value["opstruss"] != nil {
+		says = "says " + schema.LevelOf(root.value)
+	}
+	return where + ", which " + says
+}
+
+// explain is what to write instead of what f found in d, where OpsTruss
+// knows it, and otherwise the message of the schema, with what was meant
+// when it is near.
+func (d *document) explain(k schema.Kind, f schema.Problem) string {
+	if hint, ok := schemaHint(f.Path, f.Message, d.value); ok {
+		return hint
+	}
+	if place := callPlace(f.Path); place == "task" || place == "step" {
+		if hint, ok := ansibleHint(f.Path[len(f.Path)-1]); ok {
+			return hint
+		}
+	}
+	if k == schema.Include && slices.Equal(f.Path, []string{"include"}) {
+		return "an included file cannot include others; list it in include: of " + FileName
+	}
+	// A typo of a key, or of a value of an enum.
+	word, _ := valueAt(d.value, f.Path).(string)
+	if f.Message == "unknown key" {
+		word = f.Path[len(f.Path)-1]
+	}
+	return f.Message + expr.DidYouMean(word, f.Known)
 }
 
 func mapAt(doc map[string]any, path ...string) (map[string]any, bool) {
@@ -490,11 +547,44 @@ var (
 	listSections = []string{"moved", "removed"}
 )
 
-// include merges the files that the globs at path in d match. Names that
-// two files define are an error, and nothing is merged deeply.
-func (p *Project) include(d *document, path []string) Problems {
+// include checks the root file and merges the files of its include:. It
+// returns what the files of the project declare in uses:, those of every
+// stack among them, so that a stack without a name says the same of a key
+// as the one that has it.
+func (p *Project) include() (map[string]any, Problems, error) {
+	files, found := p.included([]string{"include"})
+	all := append([]*document{p.root}, files...)
+	stacks, _ := p.root.value["stacks"].(map[string]any)
+	for stack := range stacks {
+		// What is wrong in them is for the stack that includes them to say.
+		more, _ := p.included([]string{"stacks", stack, "include"})
+		all = append(all, more...)
+	}
+	uses := usesOf(all)
+	// Before a merge, which adds to the values of the root file.
+	probs, err := p.root.check(schema.Project, p.root, uses)
+	if err != nil {
+		return nil, nil, err
+	}
+	return uses, slices.Concat(probs, found, p.mergeAll(files, uses)), nil
+}
+
+// usesOf is what docs, the files of one project, declare in uses:.
+func usesOf(docs []*document) map[string]any {
+	uses := map[string]any{}
+	for _, d := range docs {
+		declared, _ := d.value["uses"].(map[string]any)
+		maps.Copy(uses, declared)
+	}
+	return uses
+}
+
+// included reads the files that the globs at path in the root file match.
+func (p *Project) included(path []string) ([]*document, Problems) {
+	d := p.root
 	globs, _ := valueAt(d.value, path).([]any)
 	var probs Problems
+	var files []*document
 	for i, g := range globs {
 		pattern, ok := g.(string)
 		if !ok {
@@ -541,18 +631,34 @@ func (p *Project) include(d *document, path []string) Problems {
 					continue
 				}
 			}
-			inc, ip, err := readDocument(p.base, filepath.Join(p.rel(), filepath.FromSlash(m)), schema.Include, schema.LevelOf(p.root.value), p.Sources)
+			inc, err := parseDocument(p.base, filepath.Join(p.rel(), filepath.FromSlash(m)), p.Sources)
 			var pp Problems
 			switch {
 			case errors.As(err, &pp):
 				probs = append(probs, pp...)
 			case err != nil:
 				probs = append(probs, d.problem(at, "%v", err))
-			case len(ip) > 0:
-				probs = append(probs, ip...)
 			default:
-				probs = append(probs, p.merge(inc)...)
+				files = append(files, inc)
 			}
+		}
+	}
+	return files, probs
+}
+
+// mergeAll checks files and merges them. Names that two files define are an
+// error, and nothing is merged deeply.
+func (p *Project) mergeAll(files []*document, uses map[string]any) Problems {
+	var probs Problems
+	for _, inc := range files {
+		ip, err := inc.check(schema.Include, p.root, uses)
+		switch {
+		case err != nil:
+			probs = append(probs, inc.problem(nil, "%v", err))
+		case len(ip) > 0:
+			probs = append(probs, ip...)
+		default:
+			probs = append(probs, p.merge(inc)...)
 		}
 	}
 	return probs

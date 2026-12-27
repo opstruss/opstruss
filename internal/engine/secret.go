@@ -53,14 +53,14 @@ func (e *engine) secretFrom(name string, locals map[string]any) (any, error) {
 	switch {
 	case src.Sops != "":
 		return e.sopsSecret(src, s)
-	case src.EnvName != "":
-		v, ok := e.opts.LookupEnv(src.EnvName)
+	case src.FromEnv != "":
+		v, ok := e.opts.LookupEnv(src.FromEnv)
 		if !ok {
-			return nil, fmt.Errorf("%s is not set", src.EnvName)
+			return nil, fmt.Errorf("%s is not set", src.FromEnv)
 		}
 		return v, nil
 	case e.run == nil:
-		return nil, errors.New("it comes from a program, which runs only in a run; a trigger reads secrets from sops and env")
+		return nil, errors.New("it comes from a program, which runs only in a run; a trigger reads secrets from sops and from_env")
 	case src.Run != nil:
 		// What the program prints is the value, so it stays out of the log.
 		r := e.program(e.ctx, progSpec{label: "secrets." + name, cmd: src.Run, shell: src.Shell, dir: src.Dir, base: dir,
@@ -69,15 +69,14 @@ func (e *engine) secretFrom(name string, locals map[string]any) (any, error) {
 			return nil, errors.New("its program did not succeed")
 		}
 		return r.outputs["value"], nil
-	}
-	for callee, args := range src.Calls {
+	case src.Uses != "":
 		r := e.callByName(e.ctx, progSpec{label: "secrets." + name, base: dir, env: src.Env, pass: src.Pass, secret: true},
-			callee, args, s)
+			src.Uses, src.With, s)
 		switch {
 		case r.outcome != success:
-			return nil, fmt.Errorf("%s did not succeed", callee)
+			return nil, fmt.Errorf("%s did not succeed", src.Uses)
 		case r.outputs["value"] == nil:
-			return nil, fmt.Errorf("%s gave no value", callee)
+			return nil, fmt.Errorf("%s gave no value", src.Uses)
 		}
 		return r.outputs["value"], nil
 	}
