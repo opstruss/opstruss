@@ -62,7 +62,7 @@ cp broken.yaml opstruss.yaml
 ! stdout setup
 
 -- opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: follow
 stacks:
   dev: {}
@@ -116,7 +116,7 @@ tasks:
       STACK: ${{ event.stack }}
       OUTCOME: ${{ event.outcome }}
 -- broken.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: follow
 unitz: {}
 tasks:

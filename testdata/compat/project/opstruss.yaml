@@ -7,7 +7,7 @@
 # so a check counts what runs again. exprs writes what each function,
 # macro, and variable of expressions gives, which a check compares with
 # what this version gave.
-opstruss: "1.0"
+opstruss: "0.1"
 name: compat
 include: [changing.yaml]
 inputs:

@@ -486,14 +486,12 @@
             "uses": {
               "description": "The plugin of the backend: a source, or a name in uses:, pinned in opstruss.lock.",
               "type": "string",
-              "minLength": 1,
-              "x-since": "1.1"
+              "minLength": 1
             },
-            "with": { "description": "Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only.", "type": "object", "x-since": "1.1" },
+            "with": { "description": "Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only.", "type": "object" },
             "pass": {
               "$ref": "#/$defs/pass",
-              "description": "Variables of the environment that the backend plugin gets.",
-              "x-since": "1.1"
+              "description": "Variables of the environment that the backend plugin gets."
             }
           },
           "required": ["uses"],
@@ -751,8 +749,7 @@
         "protect": { "description": "Refuse to destroy the unit, and a plan of its plugin that deletes or replaces it.", "type": "boolean" },
         "global": {
           "description": "One instance of the unit for the whole project rather than one per stack, which a run of a stack brings up when its units need it.",
-          "type": "boolean",
-          "x-since": "1.1"
+          "type": "boolean"
         },
         "retry": {
           "$ref": "#/$defs/retry",
@@ -886,7 +883,7 @@
         "global": {
           "description": "Run the task once for the whole project rather than in a stack, reading only what is the same for every stack; an object is a call of a task named global in uses:.",
           "oneOf": [
-            { "type": "boolean", "x-since": "1.1" },
+            { "type": "boolean" },
             { "$ref": "#/$defs/call" }
           ]
         }

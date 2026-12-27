@@ -60,7 +60,7 @@ exec opstruss stop
 ! exists store/default/_daemon.lock
 
 -- opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ./testplugins/fakebackend

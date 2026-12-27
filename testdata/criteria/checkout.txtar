@@ -55,7 +55,7 @@ exec ls ../cloud-a
 cmp stdout ../before
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -76,7 +76,7 @@ units:
     outputs:
       id: {}
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

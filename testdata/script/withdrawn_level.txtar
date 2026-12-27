@@ -1,0 +1,116 @@
+# The levels of the withdrawn v1 series, 1.0 and 1.1, read as 0.1. validate
+# and each run warn of them in the files of the project, which it can
+# change, and not in a package from git, which only its author can.
+
+env HOME=$WORK/home
+sourcerepo repo
+
+cd $WORK/project
+exec opstruss validate
+stdout '^valid$'
+stderr -count=1 'withdrawn v1 series'
+stderr 'opstruss.yaml:1:1: opstruss: 1.1 is a level of the withdrawn v1 series, read as 0.1; write opstruss: "0.1"$'
+exec opstruss up --global --yes
+stdout 'global tools'
+exec opstruss plan --json
+stdout -count=1 '"level":"warn","message":"opstruss.yaml:1:1: opstruss: 1.1 is a level'
+
+# a component, a plugin, and a catalog by a path are files of the project
+cd $WORK/local
+exec opstruss validate
+stdout '^valid$'
+stderr -count=3 'withdrawn v1 series'
+stderr '\.\./repo/plugins/demo/opstruss.plugin.yaml:1:1: opstruss: 1.0 is a level'
+stderr '\.\./repo/site/opstruss.yaml:1:1: opstruss: 1.0 is a level'
+stderr '\.\./repo/opstruss.catalog.yaml:1:1: opstruss: 1.0 is a level'
+
+# a file gets one warning, also when two paths lead to it, in one stack or
+# in two; it names the file to change
+cd $WORK/paths
+symlink alias -> plugins/demo
+exec opstruss validate
+stderr -count=1 'withdrawn v1 series'
+stderr 'plugins/demo/opstruss.plugin.yaml:1:1: opstruss: 1.0 is a level'
+exec opstruss plan --stack both --json
+stdout -count=1 'withdrawn v1 series'
+
+# a project of level 0.1 gets no warning of the catalog of level 1.0
+cd $WORK/current
+exec opstruss validate
+stdout '^valid$'
+! stderr .
+
+# init writes the level of this version
+mkdir $WORK/new
+cd $WORK/new
+exec opstruss init
+grep '^opstruss: "0.1"$' opstruss.yaml
+
+-- project/opstruss.yaml --
+opstruss: "1.1"
+name: shop
+uses:
+  ops: github.com/opstruss/catalog@v0.1
+units:
+  tools:
+    global: true
+    run: echo global tools
+  db:
+    uses: ops.demo
+  web:
+    uses: ops.site
+-- local/opstruss.yaml --
+opstruss: "0.1"
+name: shop
+uses:
+  ops: ../repo
+units:
+  db:
+    uses: ops.demo
+  again:
+    uses: ../repo/plugins/demo
+  web:
+    uses: ops.site
+-- paths/opstruss.yaml --
+opstruss: "0.1"
+name: shop
+stacks:
+  both:
+    include: [real.yaml, alias.yaml]
+  one:
+    include: [alias.yaml]
+-- paths/real.yaml --
+uses:
+  first: ./plugins/demo
+-- paths/alias.yaml --
+uses:
+  second: ./alias
+-- paths/plugins/demo/opstruss.plugin.yaml --
+opstruss: "1.0"
+name: demo
+tasks:
+  up:
+    run: [echo, up]
+-- current/opstruss.yaml --
+opstruss: "0.1"
+name: shop
+uses:
+  ops: github.com/opstruss/catalog@v0.1
+units:
+  db:
+    uses: ops.demo
+-- repo/opstruss.catalog.yaml --
+opstruss: "1.0"
+packages: [plugins/demo, site]
+-- repo/plugins/demo/opstruss.plugin.yaml --
+opstruss: "1.0"
+name: demo
+tasks:
+  up:
+    run: [echo, up]
+-- repo/site/opstruss.yaml --
+opstruss: "1.0"
+name: site
+units:
+  page:
+    run: echo page

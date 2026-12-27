@@ -418,6 +418,8 @@ type Plugin struct {
 	Tasks       map[string]*Task              `json:"tasks,omitempty"`
 	Bin         map[string]map[string]*Binary `json:"bin,omitempty"`
 	Backend     *PluginBackend                `json:"backend,omitempty"`
+
+	warnings Problems // as Project.Warnings, of its file alone
 }
 
 // PluginOutputs is declared outputs, or Tool when the user's code in the

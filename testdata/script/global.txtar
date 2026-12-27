@@ -82,7 +82,7 @@ exec opstruss plan --global
 stderr '^the project declares no global units$'
 
 -- opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: glob
 stacks:
   dev:
@@ -109,7 +109,7 @@ units:
       REGION: ${{ inputs.region }}
       V: ${{ units.tools.outputs.v }}
 -- changed.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: glob
 stacks:
   dev:
@@ -137,7 +137,7 @@ units:
       REGION: ${{ inputs.region }}
       V: ${{ units.tools.outputs.v }}
 -- moved.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: glob
 stacks:
   dev:
@@ -167,7 +167,7 @@ units:
 moved:
   - {from: tools, to: kit}
 -- plain/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: plain
 units:
   a:

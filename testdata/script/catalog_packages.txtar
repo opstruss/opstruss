@@ -120,7 +120,7 @@ units:
   extra:
     uses: ops.extra
 -- listed/catalog/opstruss.catalog.yaml --
-opstruss: "1.0"
+opstruss: "0.1"
 packages:
   - tofu
   - tools/*

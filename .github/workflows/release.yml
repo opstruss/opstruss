@@ -63,12 +63,7 @@ jobs:
           }
           {
             if [ "$rc" = 1 ]; then
-              if [ "${final#*.}" = 0.0 ]; then
-                promise="The compatibility promise starts with $final: until then, commands, files, and the data that a release candidate writes may still change."
-              else
-                promise="The compatibility promise still applies to previous releases. New or changed behavior in this candidate and the data it writes may still change before $final."
-              fi
-              printf 'OpsTruss %s is a release candidate of %s, published to be tried before the release. %s Report what you find at https://github.com/opstruss/opstruss/issues.\n\n' "$version" "$final" "$promise"
+              printf 'OpsTruss %s is a release candidate of %s, published to be tried before the release. What it adds or changes may still change before %s, which reads the data of every earlier release, but not always what a release candidate wrote. Report what you find at https://github.com/opstruss/opstruss/issues.\n\n' "$version" "$final" "$final"
             fi
             printf '## Release notes\n\n'
             cat "$RUNNER_TEMP/section.md"

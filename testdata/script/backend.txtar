@@ -43,7 +43,7 @@ exec opstruss init --stack default --input store=../store3
 stdout '^wrote default/_meta in fake:.*store3$'
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -53,7 +53,7 @@ units:
     run: echo web ran
     destroy: echo web gone
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -63,7 +63,7 @@ units:
     run: echo web ran
     destroy: echo web gone
 -- three/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 inputs:
   store: {required: true}

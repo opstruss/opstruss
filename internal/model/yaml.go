@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"path/filepath"
 	"regexp"
 	"strconv"
 
@@ -71,12 +72,31 @@ func newerFile(doc *yaml.Node, file string) error {
 	}
 	for i := 0; i+1 < len(doc.Content); i += 2 {
 		k, v := doc.Content[i], doc.Content[i+1]
-		if k.Value == "opstruss" && v.Kind == yaml.ScalarNode && v.Tag == "!!str" && level.MatchString(v.Value) && schema.Newer(v.Value, Level) {
+		if k.Value == "opstruss" && v.Kind == yaml.ScalarNode && v.Tag == "!!str" && level.MatchString(v.Value) && schema.Newer(schema.Current(v.Value), Level) {
 			return Problems{{File: file, Line: k.Line, Column: k.Column, Path: "opstruss",
 				Message: fmt.Sprintf("this file is for OpsTruss %s or newer; this OpsTruss reads files up to %s: upgrade OpsTruss", v.Value, Level)}}
 		}
 	}
 	return nil
+}
+
+// withdrawn warns of the level of doc when it is one of the withdrawn v1
+// series. A file in a git source, named by its address, is not for the
+// project to change, so it gets no warning. The warning names the file
+// itself, without symlinks, relative to base as d.file is, so that a file
+// read through two paths gives the same warning twice, which check drops.
+func (d *document) withdrawn(base string) Problems {
+	l, _ := d.value["opstruss"].(string)
+	if d.name != d.file || schema.Current(l) == l {
+		return nil
+	}
+	pr := d.problem([]string{"opstruss"}, "%s is a level of the withdrawn v1 series, read as %s; write opstruss: %q", l, schema.Current(l), Level)
+	if real, err := filepath.EvalSymlinks(filepath.Join(base, d.file)); err == nil {
+		if rel, err := filepath.Rel(base, real); err == nil {
+			pr.File = rel
+		}
+	}
+	return Problems{pr}
 }
 
 func checkTags(n *yaml.Node, file string) error {

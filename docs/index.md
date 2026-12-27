@@ -27,10 +27,10 @@ features:
 
 ```yaml
 # opstruss.yaml
-opstruss: "1.0"
+opstruss: "0.1"
 name: shop
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
 units:
   infra:
     uses: ops.tofu

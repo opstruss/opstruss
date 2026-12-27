@@ -20,7 +20,7 @@ const BackendFileName = "backend.json"
 // BackendFile is backend.json: the plugin backend of a scope as this
 // checkout last opened it, with its source and pin, its with: and pass:
 // as written, so no secret, and the location it gave. No file means the
-// local backend, the only one before 1.1.
+// local backend, the only one in 1.0.0.
 type BackendFile struct {
 	Version  int            `json:"version"`
 	Uses     string         `json:"uses"`

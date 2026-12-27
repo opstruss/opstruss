@@ -35,7 +35,7 @@ exec opstruss stop
 ! exists ../store/default/_daemon.lock
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -46,7 +46,7 @@ tasks:
       every: 1s
     run: echo one >> ../ticks
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

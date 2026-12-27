@@ -1,12 +1,8 @@
-# validate checks a plugin backend before any run opens it: its level,
-# what with: reads before the state opens, the plugin it uses, and where
-# the global units keep their state.
+# validate checks a plugin backend before any run opens it: what
+# with: reads before the state opens, the plugin it uses, and where the
+# global units keep their state.
 
 env HOME=$WORK/home
-
-cp old.yaml opstruss.yaml
-! exec opstruss validate
-stderr 'backend.uses: uses needs opstruss: "1.1" or later in this file, which says 1.0'
 
 cp reads.yaml opstruss.yaml
 ! exec opstruss validate
@@ -40,10 +36,6 @@ cp globalinput.yaml opstruss.yaml
 ! exec opstruss validate
 stderr 'backend.with.dir: the backend of the project, which the global scope uses, reads inputs.store, which stacks dev, prod give through with:'
 
-cp oldplugin.yaml opstruss.yaml
-! exec opstruss validate
-stderr 'plugins/old/opstruss.plugin.yaml:2:1: backend: backend needs opstruss: "1.1" or later in this file, which says 1.0'
-
 cp good.yaml opstruss.yaml
 exec opstruss validate
 
@@ -52,13 +44,8 @@ env TOKEN=t0
 exec opstruss init --stack prod
 stdout '^wrote prod/_meta in fake:'
 
--- old.yaml --
-name: shop
-backend:
-  uses: ./testplugins/fakebackend
-  with: {dir: store}
 -- reads.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 secrets:
   made: {run: echo made}
@@ -71,14 +58,14 @@ backend:
     token: "${{ secrets.made }}"
     break: "${{ locals.where }}"
 -- kv.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ./testplugins/fakebackend
   with:
     dir: "${{ kv('where') }}"
 -- secretkv.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 secrets:
   token: {sops: "${{ kv('file') }}.sops.yaml"}
@@ -92,12 +79,12 @@ units:
   web:
     run: echo web
 -- notbackend.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ./testplugins/fakecloud
 -- global.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 stacks:
   dev:
@@ -111,7 +98,7 @@ units:
     global: true
     run: echo tools
 -- globaltask.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 stacks:
   prod:
@@ -127,7 +114,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- globalinput.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 inputs:
   store: {type: string}
@@ -144,7 +131,7 @@ units:
     global: true
     run: echo tools
 -- good.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 inputs:
   store: {type: string, default: store}
@@ -164,12 +151,3 @@ units:
   tools:
     global: true
     run: echo tools
--- oldplugin.yaml --
-opstruss: "1.1"
-name: shop
-backend:
-  uses: ./plugins/old
--- plugins/old/opstruss.plugin.yaml --
-name: old
-backend:
-  run: [fakebackend]

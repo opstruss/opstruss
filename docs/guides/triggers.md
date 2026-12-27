@@ -44,8 +44,8 @@ tasks:
 `after: {task: init}` follows an `init` that succeeded; a task of a stack
 follows it when `init --stack` or the only stack chooses one, and `init`
 says `next: run opstruss init --stack <stack>` otherwise. `uses fetch`
-starts nothing. OpsTruss 1.0 starts `after` tasks only after runs in the
-daemon.
+starts nothing. OpsTruss 1.0.0 starts `after` tasks only after runs in
+the daemon.
 
 `if:` reads `event`, which says what happened, such as `event.paths` of
 a `watch` or `event.body` of a webhook; a run whose `if` is false is
@@ -65,7 +65,7 @@ Every run has `event.time`, when it was due or its event came, and
 | `watch` of a service (`unit:`) | `unit`, `stream`, and `line`; with `batch` or `debounce`, `lines`, `count`, and `truncated` instead of `line` |
 | `watch` of `paths` | `paths`, each `{path, op}` with `op` `create`, `write`, `remove`, or `rename`, and `count`; with `batch` or `debounce`, also `truncated` |
 | `watch` of a program | `line`, and `data` when the line is JSON |
-| `after` | `task`, `unit`, `outcome`, and `outputs` of the run it follows: the value of each output, and none of a sensitive one or of a task with `for_each` ([tasks](./tasks#for-each-item)); `run`, the id of that run, as `opstruss runs <run>` takes it; `stack`, the stack of that run, empty for one of the global units (since 1.1). After `init`, `task`, `outcome`, and `stack` only |
+| `after` | `task`, `unit`, `outcome`, and `outputs` of the run it follows: the value of each output, and none of a sensitive one or of a task with `for_each` ([tasks](./tasks#for-each-item)); `run`, the id of that run, as `opstruss runs <run>` takes it; `stack`, the stack of that run, empty for one of the global units. After `init`, `task`, `outcome`, and `stack` only |
 
 `validate` refuses a field that no trigger of the task gives, such as
 `event.run`, or `event.outputs` when each `after` of the task follows a

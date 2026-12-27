@@ -134,7 +134,7 @@ func (p *Project) check() Problems {
 	}
 	slices.SortStableFunc(c.probs, byPlace)
 	slices.SortStableFunc(c.warns, byPlace)
-	p.Warnings = c.warns
+	p.Warnings = slices.Compact(c.warns)
 	return c.probs
 }
 
@@ -217,6 +217,7 @@ func (c *checker) root() {
 	if c.p.Name == "" && !c.p.component {
 		c.add([]string{"name"}, "a project needs a name")
 	}
+	c.warns = append(c.warns, c.p.root.withdrawn(c.p.base)...)
 }
 
 func (c *checker) uses() {

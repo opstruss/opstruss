@@ -102,14 +102,14 @@ A plugin's `plan` writes `$OPSTRUSS_PLAN`:
 
 | Variable | Is |
 |---|---|
-| `OPSTRUSS_PROJECT`, `OPSTRUSS_STACK` | The project and the stack; `_global` for the programs of a global unit or task, also in a run of a stack (since 1.1) |
+| `OPSTRUSS_PROJECT`, `OPSTRUSS_STACK` | The project and the stack; `_global` for the programs of a global unit or task, also in a run of a stack |
 | `OPSTRUSS_ADDRESS` | The address of the unit, such as `prod/web` |
 | `OPSTRUSS_TASK`, `OPSTRUSS_RUN` | The task, and the id of the run |
 | `OPSTRUSS_RUN_PARENTS` | The ids of the runs that started this one, nearest last |
 | `OPSTRUSS_REASON` | Why the unit runs: `changed`, `requested`, `forced`, or `interrupted` for one whose last attempt did not finish; a value it does not know reads as `changed` |
 | `OPSTRUSS_DIGEST` | The digest of the plan that was approved |
 | `OPSTRUSS_SERVICE_ID` | For a program that the daemon keeps running: an id that its children carry too |
-| `OPSTRUSS_CONTRACT` | The version of this contract, `1`, which every 1.x version gives to plugins written for 1.0; a later contract, if one comes, goes only to plugins whose `opstruss:` names the version that brought it |
+| `OPSTRUSS_CONTRACT` | The version of this contract, `1`. It goes up in a minor release that changes what a plugin gets or gives, as its upgrade notes say; see [Compatibility](./compatibility) |
 
 Not every program runs inside a run or for a unit:
 

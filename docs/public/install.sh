@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://opstruss.github.io/install.sh | sh
 #
-# OPSTRUSS_VERSION picks a release, such as 1.0.0, instead of the latest,
+# OPSTRUSS_VERSION picks a release, such as 0.1.0, instead of the latest,
 # and OPSTRUSS_INSTALL_DIR the directory, instead of ~/.local/bin.
 
 set -eu

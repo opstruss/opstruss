@@ -174,9 +174,9 @@ Where the state of a stack is kept: local, in .opstruss/state/, or a plugin back
 
 | Key | Type | Description |
 |---|---|---|
-| `uses` (required) (since 1.1) | string | The plugin of the backend: a source, or a name in uses:, pinned in opstruss.lock. |
-| `with` (since 1.1) | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only. |
-| `pass` (since 1.1) | list of string | Variables of the environment that the backend plugin gets. |
+| `uses` (required) | string | The plugin of the backend: a source, or a name in uses:, pinned in opstruss.lock. |
+| `with` | object | Inputs of the backend plugin, read before the state opens: inputs, secrets from sops or env, and locals of those only. |
+| `pass` | list of string | Variables of the environment that the backend plugin gets. |
 
 ## Secret {#secret}
 
@@ -256,7 +256,7 @@ A unit: something that up brings up and destroy takes away, with exactly one of 
 | `approval` | one of `ask`, `auto` | ask to wait for approval of changes to this unit, auto to apply them without asking. |
 | `timeout` | string | How long a program of the unit may run; 6h by default. |
 | `protect` | boolean | Refuse to destroy the unit, and a plan of its plugin that deletes or replaces it. |
-| `global` (since 1.1) | boolean | One instance of the unit for the whole project rather than one per stack, which a run of a stack brings up when its units need it. |
+| `global` | boolean | One instance of the unit for the whole project rather than one per stack, which a run of a stack brings up when its units need it. |
 | `retry` | [Retry](#retry) | Running the program again when it fails. |
 
 ## Unit › ready {#unit-ready}
@@ -304,7 +304,7 @@ Exactly one of run, steps, or one call of a task.
 | `changed_when` | string or boolean | A condition on the outputs that says whether the task changed something. |
 | `continue_on_error` | boolean | Record a failure and go on. |
 | `internal` | boolean | Leave the task out of the commands and the MCP tools; other tasks and its own on: still run it. |
-| `global` (since 1.1) | boolean or object | Run the task once for the whole project rather than in a stack, reading only what is the same for every stack; an object is a call of a task named global in uses:. |
+| `global` | boolean or object | Run the task once for the whole project rather than in a stack, reading only what is the same for every stack; an object is a call of a task named global in uses:. |
 
 Any other key is a call of a task by that name, with its inputs as the value.
 

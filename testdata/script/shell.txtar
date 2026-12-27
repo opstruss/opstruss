@@ -21,7 +21,7 @@ cp expr.yaml opstruss.yaml
 stderr 'tasks.t.shell\[1\]: \$\{\{ \}\} is not allowed in shell:; pass values through env:'
 
 -- opstruss.yaml --
-opstruss: "1.0"
+opstruss: "0.1"
 name: shells
 tasks:
   report:
@@ -42,7 +42,7 @@ units:
     destroy: echo "$MARK" > gone.txt
     generates: [app.txt]
 -- expr.yaml --
-opstruss: "1.0"
+opstruss: "0.1"
 name: shells
 inputs:
   x: {type: string, default: y}

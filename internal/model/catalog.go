@@ -161,6 +161,7 @@ func (c *checker) readCatalog(root string) (*Catalog, error) {
 		c.probs = append(c.probs, probs...)
 		return nil, nil
 	}
+	c.warns = append(c.warns, doc.withdrawn(base)...)
 	return cat, nil
 }
 

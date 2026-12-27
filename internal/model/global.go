@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/opstruss/opstruss/internal/expr"
-	"github.com/opstruss/opstruss/internal/schema"
 )
 
 // GlobalScope is the scope of the global units and tasks of a project: one
@@ -254,35 +253,6 @@ func (p *Project) keepGlobal() {
 	})
 }
 
-// level is the level of the file that the checker reads: an include file
-// has that of its root.
-func (c *checker) level() string {
-	switch {
-	case c.plugin != nil:
-		return levelOr(c.plugin.Level)
-	case c.p != nil:
-		return levelOr(c.p.Level)
-	}
-	return schema.Oldest
-}
-
-func levelOr(l string) string {
-	if l == "" {
-		return schema.Oldest
-	}
-	return l
-}
-
-// since adds the problem of what a file of an older level than since does
-// not have yet, as the schema says of a key.
-func (c *checker) since(path []string, what, since string) bool {
-	if !schema.Newer(since, c.level()) {
-		return false
-	}
-	c.add(path, "%s needs opstruss: %q or later in this file, which says %s", what, since, c.level())
-	return true
-}
-
 // globalUnit checks a unit with global: true: only in the files of the
 // project, outside what one stack includes, and never a service, nor
 // using a component that reads stack.
@@ -385,9 +355,6 @@ func (c *checker) globalSteps(path []string, name string, steps []*Step) {
 // succeeds, as a project that does not read cannot run a task, and it
 // touches no unit.
 func (c *checker) afterInit(path []string, a *After) {
-	if c.since(at(path, "task"), "after: {task: init}", "1.1") {
-		return
-	}
 	if a.Outcome != "" && a.Outcome != "success" {
 		c.add(at(path, "outcome"), "init is followed only once it succeeds, since a project that does not read cannot run a task; leave outcome: out")
 	}

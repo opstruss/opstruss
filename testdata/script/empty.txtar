@@ -74,7 +74,7 @@ stderr '^default/site: orphan: '
 ! stderr 'declares no units'
 
 -- opstruss.yaml --
-opstruss: "1.0"
+opstruss: "0.1"
 name: empty
 -- withtask.yaml --
 name: empty

@@ -2,23 +2,27 @@
 
 Every change to OpsTruss that an operator, or the author of a component or a plugin, can notice is written down here, newest first.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with one addition: a release that asks something of a project, a component, or a plugin says so first, under "Upgrade notes". OpsTruss follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html): a minor or patch release keeps every project, component, and plugin working, as [Compatibility](docs/reference/compatibility.md) says, and a change that cannot keep them working comes only in a new major version.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with one addition: a release that asks something of a project, a component, or a plugin says so first, under "Upgrade notes". OpsTruss follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and is at 0.x: a minor release may change files, commands, and contracts, a patch release only fixes them, and every release reads the state of every earlier one, as [Compatibility](docs/reference/compatibility.md) says.
 
 ## [Unreleased]
 
 ### Upgrade notes
 
+- The v1 series is withdrawn, and OpsTruss continues at 0.x, where a minor release may change files, commands, and contracts. Write `opstruss: "0.1"` in each file: `"1.0"` and `"1.1"` read as 0.1, with a warning in the files of the project ([#42](https://github.com/opstruss/opstruss/pull/42)).
+- Write `github.com/opstruss/catalog@v0.1` in `uses:` for `@v1`, which stays at version 1.0.0 of the catalog ([#42](https://github.com/opstruss/opstruss/pull/42)).
+- The state that OpsTruss 1.0.0 wrote reads as it is, and the new version alone runs no unit again. A unit whose plugin changes its manifest runs once more: one of the catalog after the move to `@v0.1`, and one of your own plugin after `"0.1"` in its `opstruss.plugin.yaml` ([#42](https://github.com/opstruss/opstruss/pull/42)).
+- OpsTruss 1.0.0 takes `opstruss: "0.1"` for an older level, so it refuses a key added since as an unknown key rather than with the version it needs; pin the new version for everyone who runs the project before you use one ([#42](https://github.com/opstruss/opstruss/pull/42)).
 - Tasks with `after:` also run after a command that runs without the daemon, as in CI; the command waits for them and exits with 1 when one fails, and `-d` leaves them to the daemon ([#16](https://github.com/opstruss/opstruss/pull/16)).
-- The state that `opstruss state migrate` leaves behind keeps its `_meta` at version 2, which OpsTruss 1.0 refuses: a checkout or a branch that still runs 1.0 stops there rather than using it ([#29](https://github.com/opstruss/opstruss/pull/29)).
+- The state that `opstruss state migrate` leaves behind keeps its `_meta` at version 2, which OpsTruss 1.0.0 refuses: a checkout or a branch that still runs 1.0.0 stops there rather than using it ([#29](https://github.com/opstruss/opstruss/pull/29)).
 - A webhook answers 200 rather than 202 to `respond: accepted` and to a request that `if:` leaves out, since a sender such as Linear takes any other answer as a failed delivery; a client that checks for 202 checks for 200 ([#30](https://github.com/opstruss/opstruss/pull/30)).
 - A step that a cancel stops ends `cancelled`, also a `run` step or a call of a built-in or plugin task, as a `task:` step did, rather than `failure`; an `if:` that took a cancel for a failure reads `cancelled`, while a step that its timeout stops still fails ([#30](https://github.com/opstruss/opstruss/pull/30)).
 
 ### Added
 
-- Global units and tasks: `global: true` makes one instance for the whole project rather than one per stack, which a run of a stack brings up when its units need it, and `--global` chooses them on the command line; needs `opstruss: "1.1"` ([#16](https://github.com/opstruss/opstruss/pull/16)).
+- Global units and tasks: `global: true` makes one instance for the whole project rather than one per stack, which a run of a stack brings up when its units need it, and `--global` chooses them on the command line ([#16](https://github.com/opstruss/opstruss/pull/16)).
 - `after: {task: init}` runs a task once `opstruss init` succeeds, so a fresh clone is ready with one command, and `event.stack` names the stack of the run that a task follows ([#16](https://github.com/opstruss/opstruss/pull/16)).
-- A key added after 1.0, in a file whose `opstruss:` is older, fails with the version it needs rather than as an unknown key ([#16](https://github.com/opstruss/opstruss/pull/16)).
-- Plugin backends: `backend: {uses, with, pass}` keeps the state of the stacks in a plugin, as `s3` of the catalog, so a team and CI share records and locks; `opstruss init` starts a stack there once a probe of the storage passed; needs `opstruss: "1.1"` ([#17](https://github.com/opstruss/opstruss/pull/17)).
+- A key that a later version adds, in a file whose `opstruss:` is older, fails with the version it needs rather than as an unknown key ([#16](https://github.com/opstruss/opstruss/pull/16)).
+- Plugin backends: `backend: {uses, with, pass}` keeps the state of the stacks in a plugin, as `s3` of the catalog, so a team and CI share records and locks; `opstruss init` starts a stack there once a probe of the storage passed ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - `opstruss unlock <unit>` releases a lock that a dead holder left in a plugin backend, after a question or with `--yes`; the next run takes over one whose holder died on the same machine ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - In a plugin backend, only the daemon that holds the lease of a stack installs its triggers and services ([#17](https://github.com/opstruss/opstruss/pull/17)).
 - A plugin backend may serve `scan`, which gives the keys of a stack with their data in one operation, so a plan reads each stack at once; the probe checks it, and that `list` shows the locks that are held ([#18](https://github.com/opstruss/opstruss/pull/18)).

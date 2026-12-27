@@ -8,11 +8,11 @@ reads and locks the same records, so a unit that one made, another finds.
 ## A backend for the project
 
 ```yaml
-opstruss: "1.1"
+opstruss: "0.1"
 name: platform
 
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
 
 backend:
   uses: ops.s3
@@ -72,7 +72,7 @@ opstruss state migrate --global --yes   # the global scope, without asking, as i
 ```
 
 - It marks the state that it leaves first, so a run there, from any
-  checkout, stops and names the new place; OpsTruss 1.0 refuses that
+  checkout, stops and names the new place; OpsTruss 1.0.0 refuses that
   state as newer. Then it copies each record and
   kv key as it is, sensitive values encrypted with the same data key, and
   leaves a tombstone in its place; `_meta` comes last.

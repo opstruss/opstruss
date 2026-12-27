@@ -5,10 +5,10 @@ Without a plugin backend, each stack keeps its state in `.opstruss/` of
 the machine that runs it. A GitHub-hosted runner starts empty every time:
 it has neither the records of the units nor the state of the OpenTofu
 modules, so an `up` there would make every resource again. Run `up`
-there only with a [shared state](./share-state), from 1.1 on, in which
-OpenTofu keeps its own state in a backend of its own too; otherwise on a
-self-hosted runner on the machine that holds the state, with
-GitHub-hosted runners to check the files.
+there only with a [shared state](./share-state), in which OpenTofu keeps
+its own state in a backend of its own too; otherwise on a self-hosted
+runner on the machine that holds the state, with GitHub-hosted runners to
+check the files.
 :::
 
 ## A workflow
@@ -21,7 +21,7 @@ shows:
 
 ```toml
 [tools]
-"github:opstruss/opstruss" = "1.0.0"
+"github:opstruss/opstruss" = "0.1.0"
 opentofu = "1.13.2"
 ```
 
@@ -68,7 +68,7 @@ On a GitHub-hosted runner, the release archive and its checksums install
 it:
 
 ```sh
-version=1.0.0
+version=0.1.0
 gh release download "v$version" --repo opstruss/opstruss \
   --pattern "opstruss_${version}_linux_amd64.tar.gz" --pattern checksums.txt
 sha256sum --ignore-missing -c checksums.txt

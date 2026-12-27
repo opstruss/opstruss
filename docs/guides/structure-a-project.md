@@ -46,7 +46,7 @@ for state, a shared DNS zone, a base image, the tools of a machine. Write
 them with `global: true`:
 
 ```yaml
-opstruss: "1.1"
+opstruss: "0.1"
 units:
   tools:
     global: true
@@ -99,7 +99,7 @@ The versions of OpsTruss and of the tools are in `mise.toml`, and
 
 ```toml
 [tools]
-"github:opstruss/opstruss" = "1.0.0"
+"github:opstruss/opstruss" = "0.1.0"
 opentofu = "1.13.2"
 jq = "1.8.2"
 
@@ -117,13 +117,13 @@ Declare the catalog once, and name its plugins through it:
 
 ```yaml
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
   tofu:
     source: ops.tofu
     pass: [AWS_PROFILE, AWS_REGION]
 ```
 
-`opstruss.lock` pins the commit of `v1` for every plugin of the catalog,
+`opstruss.lock` pins the commit of `v0.1` for every plugin of the catalog,
 and `opstruss uses update ops` moves them all at once. Commit the lock
 file; CI runs with `--locked`, which fails rather than changing it.
 
@@ -142,8 +142,7 @@ env:
 ## Every file says its version
 
 Each `opstruss.yaml`, also of a component, starts with `opstruss:`, the
-version it is written for, such as `"1.0"`, so a newer OpsTruss reads it
-as this one did, and an older one says that it is too old. A key that a
-later version added needs that version there: `global:` needs
-`opstruss: "1.1"`, and a file that says `"1.0"` gets `global needs
-opstruss: "1.1" or later in this file, which says 1.0`.
+version it is written for, such as `"0.1"`, so an older OpsTruss says that
+it is too old rather than that a key is unknown. A key that a later
+version adds needs that version there; `validate` names it when the file
+says an older one.

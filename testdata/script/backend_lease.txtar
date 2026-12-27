@@ -56,7 +56,7 @@ exists ../store3/default/_daemon.lock
 exec opstruss stop
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -70,7 +70,7 @@ tasks:
       schedule: "0 0 1 1 *"
     run: echo tick
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -84,7 +84,7 @@ tasks:
       schedule: "0 0 1 1 *"
     run: echo tick
 -- two/other.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -93,7 +93,7 @@ units:
   web:
     run: echo web ran
 -- three/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 tasks:
   tick:
@@ -101,7 +101,7 @@ tasks:
       schedule: "0 0 1 1 *"
     run: echo tick
 -- three/plugin.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

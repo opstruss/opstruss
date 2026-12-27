@@ -53,6 +53,7 @@ func readPlugin(projectDir, dir string, b *bound, src *sources.Session) (*Plugin
 	slices.SortStableFunc(c.probs, func(a, b Problem) int {
 		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column))
 	})
+	pl.warnings = doc.withdrawn(projectDir)
 	return pl, c.probs, nil
 }
 

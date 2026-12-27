@@ -41,7 +41,7 @@ stderr '^the project declares no units; triggers: .*OTHER_SECRET is not set; the
 exec opstruss stop
 
 -- opstruss.yaml --
-opstruss: "1.0"
+opstruss: "0.1"
 name: trig
 daemon:
   listen: 127.0.0.1:0

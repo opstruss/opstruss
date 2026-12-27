@@ -25,7 +25,7 @@ exec opstruss plan
 stdout '^default/web: unchanged$'
 
 -- opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: github.com/opstruss/catalog/fb@v1
@@ -34,7 +34,7 @@ units:
   web:
     run: echo web ran
 -- s2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: github.com/opstruss/catalog/fb@v1
@@ -45,7 +45,7 @@ units:
 -- repo/README.md --
 v1
 -- repo/fb/opstruss.plugin.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: fb
 description: A backend for tests that keeps each key as a file in a directory
 requires: [fakebackend]
@@ -54,7 +54,7 @@ inputs:
 backend:
   run: [fakebackend]
 -- fb2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: fb
 description: A backend for tests that keeps each key as a file in a directory
 requires: [fakebackend]

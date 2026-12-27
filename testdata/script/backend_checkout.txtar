@@ -75,7 +75,7 @@ exists ../kstore/_global/_kv/last
 ! exists .opstruss/state/_global/_kv/last
 
 -- broken/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -84,7 +84,7 @@ units:
   web:
     run: echo web ran
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 secrets:
   token: {env: FAKE_TOKEN}
@@ -95,7 +95,7 @@ units:
   web:
     run: echo web ran
 -- moved.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -106,13 +106,13 @@ units:
 outputs:
   hello: {value: hi}
 -- local/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   web:
     run: echo web ran
 -- one.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -121,7 +121,7 @@ units:
   web:
     run: echo web ran
 -- tool/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -130,7 +130,7 @@ units:
   infra:
     uses: ../testplugins/faketool
 -- global/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -145,7 +145,7 @@ units:
     needs: [tools]
     run: echo zone
 -- globaltask/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

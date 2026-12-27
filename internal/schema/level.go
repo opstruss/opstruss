@@ -12,10 +12,10 @@ import (
 )
 
 // Newest is the newest level of opstruss: that this OpsTruss reads.
-const Newest = "1.1"
+const Newest = "0.1"
 
 // Oldest is the level of a file without opstruss:.
-const Oldest = "1.0"
+const Oldest = "0.1"
 
 // levelForm is the form of a level, MAJOR.MINOR.
 var levelForm = regexp.MustCompile(`^[0-9]+\.[0-9]+$`)
@@ -34,12 +34,22 @@ func Newer(a, b string) bool {
 	return am > bm || am == bm && an > bn
 }
 
-// LevelOf is the level that doc writes in opstruss:, or Oldest.
+// Current is level s as this OpsTruss reads it: 1.0 and 1.1, the levels of
+// the withdrawn v1 series, are 0.1, which has all that they had.
+func Current(s string) string {
+	if x, y := parseLevel(s); x == 1 && y <= 1 {
+		return "0.1"
+	}
+	return s
+}
+
+// LevelOf is the level that doc writes in opstruss:, as Current reads it,
+// or Oldest.
 func LevelOf(doc any) string {
 	if m, ok := doc.(map[string]any); ok {
 		if s, ok := m["opstruss"].(string); ok && levelForm.MatchString(s) {
 			x, y := parseLevel(s)
-			return fmt.Sprintf("%d.%d", x, y)
+			return Current(fmt.Sprintf("%d.%d", x, y))
 		}
 	}
 	return Oldest
@@ -80,7 +90,7 @@ func sinceVocabulary(file string) *jsonschema.Vocabulary {
 			}
 			s, ok := v.(string)
 			if !ok || !levelForm.MatchString(s) {
-				return nil, fmt.Errorf("x-since %v is not a level such as \"1.1\"", v)
+				return nil, fmt.Errorf("x-since %v is not a level such as \"0.2\"", v)
 			}
 			return since{level: s, file: file}, nil
 		}}

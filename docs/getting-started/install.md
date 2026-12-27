@@ -22,7 +22,7 @@ of the release. `OPSTRUSS_VERSION` picks a release, and
 `OPSTRUSS_INSTALL_DIR` another directory:
 
 ```sh
-curl -fsSL https://opstruss.github.io/install.sh | OPSTRUSS_VERSION=1.0.0 sh
+curl -fsSL https://opstruss.github.io/install.sh | OPSTRUSS_VERSION=0.1.0 sh
 ```
 
 It leaves the profile of the shell as it is: when the directory is not in
@@ -46,7 +46,7 @@ also says where the archive was built.
 project runs, such as `tofu`:
 
 ```sh
-mise use github:opstruss/opstruss@1.0.0
+mise use github:opstruss/opstruss@0.1.0
 ```
 
 `mise use -g` installs it for every directory.
@@ -58,7 +58,7 @@ archive per platform, `checksums.txt`, and a build attestation of each
 archive. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-version=1.0.0
+version=0.1.0
 archive=opstruss_${version}_linux_amd64.tar.gz
 gh release download "v$version" --repo opstruss/opstruss --pattern "$archive" --pattern checksums.txt
 sha256sum --ignore-missing -c checksums.txt
@@ -95,11 +95,12 @@ the key of this machine is.
 ## Upgrade
 
 Install the new version the same way: run the install script again, or
-`mise use github:opstruss/opstruss@<version>`. A minor or patch release
-keeps every project, component, and plugin working, as
-[Compatibility](../reference/compatibility) says; the
+`mise use github:opstruss/opstruss@<version>`. A patch release keeps every
+project, component, and plugin working; a minor one, such as from 0.1 to
+0.2, may ask for a change, which the upgrade notes of the
 [changelog](https://github.com/opstruss/opstruss/blob/main/CHANGELOG.md)
-says what each release brings. A daemon keeps running the binary
+name, and always reads the state of an earlier one, as
+[Compatibility](../reference/compatibility) says. A daemon keeps running the binary
 that started it: run `opstruss stop`, then `opstruss up -d`, in each
 project whose daemon runs.
 
@@ -137,7 +138,7 @@ that reads the project, writes it. An include file in a
 subdirectory names it from there, as `$schema=../.opstruss/schema.json`.
 
 The schema without what a project uses is
-`https://opstruss.github.io/v1.0/schema/project.json`, and that of
+`https://opstruss.github.io/v0.1/schema/project.json`, and that of
 `opstruss.plugin.yaml` is `plugin.json` in the same place.
 
 ## Files and directories
