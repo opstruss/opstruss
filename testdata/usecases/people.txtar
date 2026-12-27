@@ -272,8 +272,8 @@ tasks:
     steps:
       - name: Who
         id: who
-        uses: set
-        with:                               # orang dari sebelum OpsTruss: tanpa github dan team
+        uses: set                          # orang dari sebelum OpsTruss: tanpa github dan team
+        with:
           person: "${{ kv('people', {})[?inputs.email].orValue({'github': '', 'team': ''}) }}"
       - name: Google
         id: google

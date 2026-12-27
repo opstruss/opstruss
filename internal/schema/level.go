@@ -66,18 +66,18 @@ type since struct{ level, file string }
 
 func (s since) Validate(ctx *jsonschema.ValidatorContext, _ any) {
 	if Newer(s.level, s.file) {
-		ctx.AddError(&kindSince{Want: s.level, Got: s.file})
+		ctx.AddError(&kindSince{Want: s.level})
 	}
 }
 
 // kindSince is the error of a key that the level of its file does not
 // have yet.
-type kindSince struct{ Want, Got string }
+type kindSince struct{ Want string }
 
 func (k *kindSince) KeywordPath() []string { return []string{"x-since"} }
 
 func (k *kindSince) LocalizedString(*message.Printer) string {
-	return fmt.Sprintf("needs opstruss: %q or later in this file, which says %s", k.Want, k.Got)
+	return fmt.Sprintf("needs opstruss: %q or later", k.Want)
 }
 
 // sinceVocabulary reads x-since for a file of level file.

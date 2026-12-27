@@ -57,7 +57,9 @@ func (t accepts) merge(o accepts) accepts {
 // editorNames are what the files of a project name, by where they name it.
 type editorNames struct {
 	units  map[string]accepts // uses: of a unit
-	calls  map[string]accepts // uses: of a task, a step, a secret, or from: of a watch
+	calls  map[string]accepts // uses: of a task and a step
+	values map[string]accepts // uses: of a secret
+	lines  map[string]accepts // uses: in from: of a watch
 	tasks  map[string]accepts // task: of a step, and the task of a trigger
 	decls  map[string]accepts // with: of a declaration in uses:
 	stacks accepts            // with: of a stack: the inputs of the project
@@ -127,6 +129,12 @@ func (n *editorNames) names(p *Project) {
 		if t, err := p.resolve(name, false); err == nil {
 			if tk, ok := p.acceptsOf(t); ok {
 				n.put(n.calls, name, tk)
+				if t.givesValue() && !t.Package.Plugin.Tasks[t.Task].AsksSudo() {
+					n.put(n.values, name, tk)
+				}
+				if t.Kind == TargetBuiltin && t.Task == "command" || t.Kind == TargetTask && t.Package.Plugin.Tasks[t.Task].Run != nil {
+					n.put(n.lines, name, tk)
+				}
 			}
 		}
 	}
@@ -223,7 +231,8 @@ func (p *Project) acceptsOf(t *Target) (accepts, bool) {
 // required, since a declaration, from_env:, or a default may give an input. It accepts what validate accepts, which stays the
 // check.
 func EditorSchema(ps ...*Project) ([]byte, error) {
-	n := &editorNames{units: map[string]accepts{}, calls: map[string]accepts{}, tasks: map[string]accepts{}, decls: map[string]accepts{}}
+	n := &editorNames{units: map[string]accepts{}, calls: map[string]accepts{}, values: map[string]accepts{}, lines: map[string]accepts{},
+		tasks: map[string]accepts{}, decls: map[string]accepts{}}
 	seen := map[*Project]bool{}
 	for _, p := range ps {
 		n.add(p, true, true, seen)
@@ -257,7 +266,9 @@ func EditorSchema(ps ...*Project) ([]byte, error) {
 			}
 		}
 		for _, o := range objects {
-			o["allOf"] = conds
+			if len(conds) > 0 {
+				o["allOf"] = conds
+			}
 			if len(names) > 0 {
 				properties(o)["uses"].(map[string]any)["anyOf"] = []any{
 					map[string]any{"enum": names, "enumDescriptions": descriptions}, map[string]any{}}
@@ -268,7 +279,9 @@ func EditorSchema(ps ...*Project) ([]byte, error) {
 	// A unit offers the names of the project, not built-in tasks.
 	uses(n.units, func(name string) bool { return short(name) && Builtin(name) == nil }, object("unit"))
 	step := object("step")
-	uses(n.calls, short, step, object("task"), object("secret"), properties(object("watch"))["from"].(map[string]any))
+	uses(n.calls, short, step, object("task"))
+	uses(n.values, short, object("secret"))
+	uses(n.lines, short, properties(object("watch"))["from"].(map[string]any))
 
 	decls := map[string]any{}
 	for _, name := range slices.Sorted(maps.Keys(n.decls)) {

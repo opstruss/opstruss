@@ -228,8 +228,8 @@ tasks:
     internal: true
     for_each: ${{ inputs.targets }}        # paralel; hasil per target di steps.<id>['<target>']
     max_parallel: 2                        # disk VM besar: dua scan sekaligus
-    uses: trivy.scan
-    with:                            # task satu panggilan: output scan diteruskan apa adanya
+    uses: trivy.scan                       # task satu panggilan: output scan diteruskan apa adanya
+    with:
       kind: ${{ units.image[each.value].outputs.kind }}
       ref: ${{ units.image[each.value].outputs.ref }}
 

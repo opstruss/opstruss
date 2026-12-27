@@ -34,16 +34,20 @@ func callPlace(path []string) string {
 
 // formerCall says what to write for a key that names a task, which is how
 // files called one before 0.2: a built-in task, or a name in uses: of
-// these files; "" for any other problem.
-func formerCall(f schema.Problem, uses map[string]any) (string, bool) {
+// these files, whose problem is f, found in doc; "" for any other problem.
+func formerCall(f schema.Problem, doc, uses map[string]any) (string, bool) {
 	place := callPlace(f.Path)
 	if place == "" {
 		return "", false
 	}
 	key := f.Path[len(f.Path)-1]
-	// global was a key as a boolean and a call as a map.
-	if f.Message != "unknown key" && (key != "global" || f.Message != "expected boolean, got object") {
-		return "", false
+	if f.Message != "unknown key" {
+		// A name that is a key too: global was one as a boolean, and uses:
+		// and from: are since 0.2, the latter as a map with uses:.
+		args, isMap := valueAt(doc, f.Path).(map[string]any)
+		if !isMap || !slices.Contains([]string{"global", "uses", "from"}, key) || key == "from" && args["uses"] != nil {
+			return "", false
+		}
 	}
 	name, _, _ := strings.Cut(key, ".")
 	if _, ok := uses[name]; !ok && Builtin(strings.TrimPrefix(key, "opstruss.")) == nil {
@@ -55,22 +59,19 @@ func formerCall(f schema.Problem, uses map[string]any) (string, bool) {
 	return fmt.Sprintf("%s is called with uses: since 0.2; write uses: %s and its inputs in with:", key, key), true
 }
 
-var (
-	envName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	envPattern = regexp.MustCompile(`^[A-Za-z_*][A-Za-z0-9_*]*$`)
-)
+var envPattern = regexp.MustCompile(`^[A-Za-z_*][A-Za-z0-9_*]*$`)
 
 // envHint says what to write for an env: that is not a map of variables
 // for a program, or "", and whether a file before 0.2 wrote it so: a name,
 // which gave an input or a secret then, or a list, with which a plugin
 // asked then and which is pass: anywhere else. What is written shows only
 // when it is names, since a value may stand there by mistake.
-func envHint(k schema.Kind, f schema.Problem, doc map[string]any) (string, bool) {
+func (d *document) envHint(k schema.Kind, f schema.Problem) (string, bool) {
 	n := len(f.Path)
 	if n == 0 || f.Path[n-1] != "env" {
 		return "", false
 	}
-	holder, _ := valueAt(doc, f.Path[:n-1]).(map[string]any)
+	holder, _ := valueAt(d.value, f.Path[:n-1]).(map[string]any)
 	switch v := holder["env"].(type) {
 	case []any:
 		if k == schema.Plugin && n == 1 {
@@ -90,12 +91,15 @@ func envHint(k schema.Kind, f schema.Problem, doc map[string]any) (string, bool)
 		}
 	case string:
 		name := "<NAME>"
-		if envName.MatchString(v) {
+		if identifier.MatchString(v) {
 			name = v
 		}
 		switch {
 		case callPlace(f.Path) == "secret" && (holder["run"] != nil || holder["uses"] != nil):
 			return fmt.Sprintf("env: sets variables for the program, by name, as env: {%s: <value>}; a secret that a variable holds is from_env: %s alone, since 0.2", name, name), true
+		case inInput(f.Path) && (k == schema.Plugin || d.name != d.file):
+			// Nor may it with from_env:, as pluginInputs says.
+			return "an input of a plugin, or of a component from git, reads no variable; the project that uses it gives the value through with:", false
 		case callPlace(f.Path) == "secret", inInput(f.Path):
 			return fmt.Sprintf("a variable is read with from_env: since 0.2, not env:; write from_env: %s", name), true
 		}

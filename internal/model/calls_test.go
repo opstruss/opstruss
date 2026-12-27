@@ -93,6 +93,13 @@ func TestFormerCalls(t *testing.T) {
 		{"watch in a list", "tasks:\n  t:\n    run: [x]\n    on:\n      watch:\n        - a.build: {}\n",
 			"tasks.t.on.watch[0].a.build: a.build is called in from: since 0.2; write from: {uses: a.build, with: {...}}"},
 		{"name in a later include", "include: [tasks.yaml, uses.yaml]\n", "tasks.yaml:3:5: tasks.t.later: later" + uses + "later"},
+		{"root with a name of an include", "include: [names.yaml]\ntasks:\n  t:\n    steps:\n      - here: {url: x}\n", "tasks.t.steps[0].here: here" + uses + "here"},
+		// uses and from were names that files gave, and are keys now.
+		{"step named uses", "tasks:\n  t:\n    steps:\n      - uses: {url: x}\n", "tasks.t.steps[0].uses: uses" + uses + "uses"},
+		{"task named uses", "tasks:\n  t:\n    uses: {url: x}\n", "tasks.t.uses: uses" + uses + "uses"},
+		{"task named from", "tasks:\n  t:\n    from: {url: x}\n", "tasks.t.from: from" + uses + "from"},
+		{"watch named from", "tasks:\n  t:\n    run: [x]\n    on:\n      watch:\n        from: {url: x, method: GET}\n",
+			"tasks.t.on.watch.from: from is called in from: since 0.2; write from: {uses: from, with: {...}}"},
 		{"no task", "tasks:\n  t:\n    steps:\n      - nope.x: {}\n", "tasks.t.steps[0].nope.x: unknown key"},
 		{"outside a call", "units:\n  u:\n    run: [x]\n    log: {msg: hi}\n", "units.u.log: unknown key"},
 	}
@@ -100,10 +107,11 @@ func TestFormerCalls(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name+" "+level, func(t *testing.T) {
 				got := problems(t, write(t, map[string]string{
-					"opstruss.yaml":                  level + "name: app\nuses:\n  a: ./plugins/a\n  fetch: opstruss.http\n  global: opstruss.http\n" + tt.project,
+					"opstruss.yaml":                  level + "name: app\nuses:\n  a: ./plugins/a\n  fetch: opstruss.http\n  global: opstruss.http\n  uses: opstruss.http\n  from: opstruss.http\n" + tt.project,
 					"plugins/a/opstruss.plugin.yaml": "name: a\ntasks:\n  build:\n    run: [x]\n  secret:\n    run: [x]\n    outputs:\n      value: {}\n",
 					"tasks.yaml":                     "tasks:\n  t:\n    later: {url: x}\n",
 					"uses.yaml":                      "uses:\n  later: opstruss.http\n",
+					"names.yaml":                     "uses:\n  here: opstruss.http\n",
 				}), "")
 				if len(got) != 1 || !strings.Contains(got[0], tt.want) {
 					t.Errorf("want only %q, got:\n%s", tt.want, strings.Join(got, "\n"))

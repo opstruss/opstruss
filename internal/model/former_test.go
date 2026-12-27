@@ -34,6 +34,10 @@ func TestEnvHints(t *testing.T) {
 		{"values in a list", "units:\n  u:\n    run: [x]\n    env: [TOKEN=4242]\n", "", "units.u.env: " + sets + "[<NAME>]"},
 		{"plugin", "", plain + "env: ['VAULT_*', TOKEN]\n", "plugins/a/opstruss.plugin.yaml:5:1: env: a plugin asks for variables in pass: since 0.2, not env:; write pass: [VAULT_*, TOKEN]"},
 		{"plugin with a map", "", plain + "env: {TOKEN: x}\n", "env: env: sets variables for the program of a task, in that task; a plugin asks for variables of the environment in pass:, a list of names"},
+		{"input of a plugin", "", plain + "inputs:\n  t: {env: TOKEN}\n",
+			"inputs.t.env: an input of a plugin, or of a component from git, reads no variable; the project that uses it gives the value through with:"},
+		{"input of a task of a plugin", "", plain + "    inputs:\n      t: {env: TOKEN}\n",
+			"tasks.build.inputs.t.env: an input of a plugin, or of a component from git, reads no variable; the project that uses it gives the value through with:"},
 		{"task of a plugin", "", plain + "    env: [TOKEN]\n", "tasks.build.env: " + sets + "[TOKEN] at the top of opstruss.plugin.yaml"},
 	}
 	for _, level := range []string{"", "opstruss: \"0.1\"\n", "opstruss: \"0.2\"\n"} {
@@ -57,5 +61,25 @@ func TestEnvHints(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestLevelText: a key that needs a later level says where that level is
+// written, which for an included file is the file that includes it, and
+// whether one is written at all.
+func TestLevelText(t *testing.T) {
+	const needs = `from_env needs opstruss: "0.2" or later `
+	for _, tt := range []struct{ name, root, include, want string }{
+		{"none", "inputs:\n  a: {from_env: A}\n", "", needs + "in this file, which has none"},
+		{"written", "opstruss: \"0.1\"\ninputs:\n  a: {from_env: A}\n", "", needs + "in this file, which says 0.1"},
+		{"include, none", "include: [more.yaml]\n", "inputs:\n  a: {from_env: A}\n", needs + "in opstruss.yaml, which has none"},
+		{"include, written", "opstruss: \"0.1\"\ninclude: [more.yaml]\n", "inputs:\n  a: {from_env: A}\n", needs + "in opstruss.yaml, which says 0.1"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := problems(t, write(t, map[string]string{"opstruss.yaml": "name: app\n" + tt.root, "more.yaml": tt.include}), "")
+			if len(got) != 1 || !strings.HasSuffix(got[0], ": "+tt.want) {
+				t.Errorf("want only %q, got:\n%s", tt.want, strings.Join(got, "\n"))
+			}
+		})
 	}
 }

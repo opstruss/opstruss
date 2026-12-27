@@ -1082,7 +1082,7 @@ func (c *checker) secrets() {
 		if err != nil {
 			continue // calls reported it
 		}
-		if t.Kind != TargetTask || t.Package.Plugin.Tasks[t.Task].Outputs["value"] == nil {
+		if !t.givesValue() {
 			c.add(at(path, "uses"), "a secret comes from a task of a plugin with the output value, and %s is not one", s.Uses)
 		} else if t.Package.Plugin.Tasks[t.Task].AsksSudo() {
 			c.add(at(path, "uses"), "%s runs with sudo, and a secret source runs as the operator", s.Uses)

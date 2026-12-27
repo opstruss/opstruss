@@ -60,6 +60,8 @@ type Problem struct {
 	// the strings of an enum or a oneOf that a value is not one of, for a
 	// hint.
 	Known []string
+	// Since is the level that a key needs, when that of its file is older.
+	Since string
 }
 
 // mu guards the compilers, which known reads again by location.
@@ -346,7 +348,7 @@ func leaf(e *jsonschema.ValidationError) []Problem {
 		if len(at) > 0 {
 			key = at[len(at)-1] + " "
 		}
-		return []Problem{{Path: at, Message: key + k.LocalizedString(printer)}}
+		return []Problem{{Path: at, Message: key + k.LocalizedString(printer), Since: k.Want}}
 	}
 	return []Problem{{Path: at, Message: e.ErrorKind.LocalizedString(printer)}}
 }

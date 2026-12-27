@@ -195,6 +195,12 @@ func unitTarget(name string, pkg *Package) (*Target, error) {
 	return nil, fmt.Errorf("%s is a catalog, as it has no %s or %s; a unit uses one of its packages, as uses: %s.<package>", name, PluginFile, FileName, name)
 }
 
+// givesValue says whether t can be the source of a secret: a task of a
+// plugin with the output value.
+func (t *Target) givesValue() bool {
+	return t.Kind == TargetTask && t.Package.Plugin.Tasks[t.Task].Outputs["value"] != nil
+}
+
 // Inputs returns the inputs that t takes, and false when it takes any.
 func (t *Target) Inputs() (map[string]*Input, bool) {
 	switch t.Kind {

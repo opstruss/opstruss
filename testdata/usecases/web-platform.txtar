@@ -495,8 +495,8 @@ tasks:
               domains: ${{ inputs.watched_domains.filter(d, steps.days.outputs.left[d] < inputs.cert_warn_days) }}
           - name: Alert
             if: size(steps.expiring.outputs.domains) > 0
-            uses: slack
-            with:                         # alias dari opstruss.yaml use case 01
+            uses: slack                    # alias dari opstruss.yaml use case 01
+            with:
               body:
                 text: "${{ stack }}: sertifikat hampir habis: ${{ steps.expiring.outputs.domains.map(d, d + ' ' + string(steps.days.outputs.left[d]) + ' hari').join(', ') }}"
         always:

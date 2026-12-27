@@ -45,8 +45,8 @@ func TestSince(t *testing.T) {
 		doc   map[string]any
 		want  string
 	}{
-		{"0.1", map[string]any{"later": "x"}, `later needs opstruss: "0.2" or later in this file, which says 0.1`},
-		{"0.1", map[string]any{"either": true}, `either needs opstruss: "0.2" or later in this file, which says 0.1`},
+		{"0.1", map[string]any{"later": "x"}, `later needs opstruss: "0.2" or later`},
+		{"0.1", map[string]any{"either": true}, `either needs opstruss: "0.2" or later`},
 		{"0.1", map[string]any{"either": map[string]any{}}, ""},
 		{LevelOf(map[string]any{"opstruss": "1.1"}), map[string]any{"later": "x"}, `later needs opstruss: "0.2"`},
 		{"0.2", map[string]any{"later": "x", "either": true}, ""},

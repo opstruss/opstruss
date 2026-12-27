@@ -284,8 +284,8 @@ tasks:
     steps:
       - name: Restore from B2
         id: restore
-        uses: restic-b2.restore
-        with:                 # repository, password, credentials dari alias
+        uses: restic-b2.restore            # repository, password, credentials dari alias
+        with:
           include: [backups/app/app.dump]
       - name: Restore into a scratch database
         id: check

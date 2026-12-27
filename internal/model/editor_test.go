@@ -230,3 +230,68 @@ tasks:
 		t.Error("a load that changed nothing wrote the schema for editors again")
 	}
 }
+
+// TestEditorSchemaUses: uses: offers in each place the names that validate
+// takes there, and with: beside it takes their inputs.
+func TestEditorSchemaUses(t *testing.T) {
+	const project = "opstruss: \"0.2\"\nname: app\nuses:\n  a: ./plugins/a\n  sh: opstruss.command\n  say: opstruss.log\n"
+	dir := write(t, map[string]string{
+		"opstruss.yaml": project,
+		"plugins/a/opstruss.plugin.yaml": "opstruss: \"0.2\"\nname: a\ntasks:\n  lines:\n    inputs: {topic: {type: string}}\n    run: [x]\n" +
+			"  read:\n    inputs: {path: {type: string}}\n    run: [x]\n    outputs: {value: {}}\n" +
+			"  root:\n    sudo: true\n    run: [x]\n    outputs: {value: {}}\n" +
+			"  quiet:\n    uses: log\n    with: {msg: hi}\n",
+	})
+	if got := problems(t, dir, ""); len(got) > 0 {
+		t.Fatalf("unexpected problems:\n%s", strings.Join(got, "\n"))
+	}
+	data, err := os.ReadFile(filepath.Join(dir, EditorSchemaFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := parseYAML(data, EditorSchemaFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		at   []any
+		want []string
+	}{
+		{[]any{"secret"}, []string{"a.read"}},
+		{[]any{"watch", "properties", "from"}, []string{"a.lines", "a.read", "a.root", "command", "sh"}},
+		{[]any{"step"}, append([]string{"a.lines", "a.quiet", "a.read", "a.root", "sh", "say"}, BuiltinTasks...)},
+	} {
+		got := []string{}
+		for _, n := range pick(doc.value, append(append([]any{"$defs"}, tt.at...), "properties", "uses", "anyOf", 0, "enum")...).([]any) {
+			got = append(got, n.(string))
+		}
+		if slices.Sort(tt.want); !slices.Equal(got, tt.want) {
+			t.Errorf("uses: of %v offers %v, want %v", tt.at, got, tt.want)
+		}
+	}
+	s := editorSchema(t, dir)
+	for _, tt := range []struct {
+		text string
+		ok   bool
+	}{
+		{"secrets: {s: {uses: a.read, with: {path: x}}}\n", true},
+		{"secrets: {s: {uses: a.read, with: {nope: x}}}\n", false},
+		{"tasks: {t: {run: [x], on: {watch: {from: {uses: a.lines, with: {topic: x}}}}}}\n", true},
+		{"tasks: {t: {run: [x], on: {watch: {from: {uses: a.lines, with: {nope: x}}}}}}\n", false},
+	} {
+		doc, err := parseYAML([]byte(project+tt.text), "opstruss.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Validate(doc.value); (err == nil) != tt.ok {
+			t.Errorf("%q: want ok %v, got %v", tt.text, tt.ok, err)
+		}
+	}
+
+	// Without a task that gives a value, the schema still compiles.
+	dir = write(t, map[string]string{"opstruss.yaml": "name: app\n"})
+	if got := problems(t, dir, ""); len(got) > 0 {
+		t.Fatal(got)
+	}
+	editorSchema(t, dir)
+}

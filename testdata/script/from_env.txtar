@@ -31,6 +31,7 @@ sourcerepo repo
 stderr '^github.com/opstruss/catalog@v0.1/old/opstruss.plugin.yaml:2:1: env: a plugin asks for variables in pass: since 0.2, not env:; write pass: \[TOKEN\]; ops in uses: names a version for an older OpsTruss, so name a later one there$'
 stderr '^github.com/opstruss/catalog@v0.1/older/opstruss.plugin.yaml:2:1: env: .*; ops in uses: names a version for an older OpsTruss, so name a later one there$'
 stderr '^github.com/opstruss/catalog@v0.1/site/opstruss.yaml:3:5: tasks.t.log: log is called with uses: since 0.2; write uses: log and its inputs in with:; site in uses: names a version'
+stderr '^github.com/opstruss/catalog@v0.1/site/opstruss.yaml:5:11: inputs.token.env: an input of a plugin, or of a component from git, reads no variable; the project that uses it gives the value through with:$'
 cp direct.yaml opstruss.yaml
 ! exec opstruss validate
 stderr '^github.com/opstruss/catalog@v0.1/old/opstruss.plugin.yaml:2:1: env: .*; github.com/opstruss/catalog/old@v0.1 in uses: names a version'
@@ -89,3 +90,5 @@ tasks:
 tasks:
   t:
     log: {msg: hi}
+inputs:
+  token: {env: TOKEN}

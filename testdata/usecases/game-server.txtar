@@ -247,8 +247,8 @@ tasks:
     on:
       watch:
         from:
-          uses: discord.interactions
-          with:              # listener plugin: Ed25519, jawaban defer dalam 3 detik
+          uses: discord.interactions       # listener plugin: Ed25519, jawaban defer dalam 3 detik
+          with:
             listen: 127.0.0.1:7900
             public_key: ${{ inputs.discord_public_key }}
     concurrency: queue
