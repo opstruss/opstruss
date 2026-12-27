@@ -1,4 +1,4 @@
-opstruss: "1.1"
+opstruss: "0.1"
 name: fakebackend
 description: A backend for tests that keeps each key as a file in a directory
 requires: [fakebackend]

@@ -154,7 +154,7 @@ func decodeCalls(b []byte, v any) (Calls, error) {
 }
 
 // isObject says whether m is a JSON object: global: with one is a call of
-// a task named so in uses:, as 1.0 read it, rather than the key of 1.1.
+// a task named so in uses:, as 1.0.0 read it, rather than the key.
 func isObject(m json.RawMessage) bool {
 	b := bytes.TrimSpace(m)
 	return len(b) > 0 && b[0] == '{'

@@ -132,6 +132,7 @@ command opstruss runs cancel
 command opstruss runs rerun
 command opstruss state
 command opstruss state list
+command opstruss state migrate
 command opstruss state pull
 command opstruss state push
 command opstruss state rm
@@ -195,6 +196,7 @@ env XDG_CONFIG_HOME
 event after outcome
 event after outputs
 event after run
+event after stack
 event after task
 event after time
 event after trigger
@@ -241,6 +243,8 @@ flag opstruss --version type bool
 flag opstruss -C
 flag opstruss destroy --force
 flag opstruss destroy --force type bool
+flag opstruss destroy --global
+flag opstruss destroy --global type bool
 flag opstruss destroy --no-deps
 flag opstruss destroy --no-deps type bool
 flag opstruss destroy --yes
@@ -256,17 +260,25 @@ flag opstruss init -C
 flag opstruss list -C
 flag opstruss logs --follow
 flag opstruss logs --follow type bool
+flag opstruss logs --global
+flag opstruss logs --global type bool
 flag opstruss logs -C
 flag opstruss logs -f
+flag opstruss outputs --global
+flag opstruss outputs --global type bool
 flag opstruss outputs --show-sensitive
 flag opstruss outputs --show-sensitive type bool
 flag opstruss outputs -C
+flag opstruss plan --global
+flag opstruss plan --global type bool
 flag opstruss plan --no-deps
 flag opstruss plan --no-deps type bool
 flag opstruss plan -C
 flag opstruss run -C
 flag opstruss runs --follow
 flag opstruss runs --follow type bool
+flag opstruss runs --global
+flag opstruss runs --global type bool
 flag opstruss runs --limit
 flag opstruss runs --limit default 20
 flag opstruss runs --limit type int
@@ -281,8 +293,14 @@ flag opstruss runs rerun --yes
 flag opstruss runs rerun --yes short -y
 flag opstruss runs rerun --yes type bool
 flag opstruss runs rerun -C
+flag opstruss state --global
+flag opstruss state --global type bool
 flag opstruss state -C
 flag opstruss state list -C
+flag opstruss state migrate --yes
+flag opstruss state migrate --yes short -y
+flag opstruss state migrate --yes type bool
+flag opstruss state migrate -C
 flag opstruss state pull -C
 flag opstruss state push --force
 flag opstruss state push --force type bool
@@ -296,13 +314,22 @@ flag opstruss state rm --if-match type string
 flag opstruss state rm --tool
 flag opstruss state rm --tool type bool
 flag opstruss state rm -C
+flag opstruss status --global
+flag opstruss status --global type bool
 flag opstruss status --no-deps
 flag opstruss status --no-deps type bool
 flag opstruss status -C
 flag opstruss stop -C
+flag opstruss unlock --global
+flag opstruss unlock --global type bool
+flag opstruss unlock --yes
+flag opstruss unlock --yes short -y
+flag opstruss unlock --yes type bool
 flag opstruss unlock -C
 flag opstruss up --force
 flag opstruss up --force type bool
+flag opstruss up --global
+flag opstruss up --global type bool
 flag opstruss up --no-deps
 flag opstruss up --no-deps type bool
 flag opstruss up --yes
@@ -668,6 +695,16 @@ json state list kind
 json state list kv
 json state list records
 json state list stack
+json state migrate done
+json state migrate from
+json state migrate kv
+json state migrate left
+json state migrate moved
+json state migrate nothing
+json state migrate recorded
+json state migrate records
+json state migrate scope
+json state migrate to
 json stop stack
 json stop stopped
 json uses fetch sources
@@ -915,6 +952,8 @@ schema meta key.sops.to[]
 schema meta key.sops.to[] type object
 schema meta key.sops.to[].<name>
 schema meta key.sops.to[].<name> type string
+schema meta moved_to
+schema meta moved_to type string
 schema meta project
 schema meta project type string
 schema meta version
@@ -1116,6 +1155,9 @@ schema plugin tasks.<name>.for_each
 schema plugin tasks.<name>.for_each type array
 schema plugin tasks.<name>.for_each type object
 schema plugin tasks.<name>.for_each type string
+schema plugin tasks.<name>.global
+schema plugin tasks.<name>.global type boolean
+schema plugin tasks.<name>.global type object
 schema plugin tasks.<name>.if
 schema plugin tasks.<name>.if type boolean
 schema plugin tasks.<name>.if type string
@@ -2021,6 +2063,9 @@ schema project tasks.<name>.for_each
 schema project tasks.<name>.for_each type array
 schema project tasks.<name>.for_each type object
 schema project tasks.<name>.for_each type string
+schema project tasks.<name>.global
+schema project tasks.<name>.global type boolean
+schema project tasks.<name>.global type object
 schema project tasks.<name>.if
 schema project tasks.<name>.if type boolean
 schema project tasks.<name>.if type string
@@ -2638,6 +2683,8 @@ schema project units.<name>.generates
 schema project units.<name>.generates type array
 schema project units.<name>.generates[]
 schema project units.<name>.generates[] type string
+schema project units.<name>.global
+schema project units.<name>.global type boolean
 schema project units.<name>.if
 schema project units.<name>.if type boolean
 schema project units.<name>.if type string
@@ -2870,6 +2917,9 @@ schema project units.<name>.tasks.<name>.for_each
 schema project units.<name>.tasks.<name>.for_each type array
 schema project units.<name>.tasks.<name>.for_each type object
 schema project units.<name>.tasks.<name>.for_each type string
+schema project units.<name>.tasks.<name>.global
+schema project units.<name>.tasks.<name>.global type boolean
+schema project units.<name>.tasks.<name>.global type object
 schema project units.<name>.tasks.<name>.if
 schema project units.<name>.tasks.<name>.if type boolean
 schema project units.<name>.tasks.<name>.if type string
@@ -3612,6 +3662,8 @@ schema record abandoned[].holder.run
 schema record abandoned[].holder.run type string
 schema record abandoned[].holder.since
 schema record abandoned[].holder.since type string
+schema record abandoned[].holder.start
+schema record abandoned[].holder.start type string
 schema record abandoned[].holder.started
 schema record abandoned[].holder.started type string
 schema record abandoned[].holder.user
@@ -3667,6 +3719,8 @@ schema record abandoned[].source.uses
 schema record abandoned[].source.uses type string
 schema record address
 schema record address type string
+schema record checkout
+schema record checkout type string
 schema record destroy
 schema record destroy type object
 schema record destroy.binaries
@@ -3766,6 +3820,10 @@ schema record destroy.tty
 schema record destroy.tty type boolean
 schema record digest
 schema record digest type string
+schema record host
+schema record host type string
+schema record hostname
+schema record hostname type string
 schema record id
 schema record id type string
 schema record inputs
@@ -3902,6 +3960,8 @@ schema record pending.holder.run
 schema record pending.holder.run type string
 schema record pending.holder.since
 schema record pending.holder.since type string
+schema record pending.holder.start
+schema record pending.holder.start type string
 schema record pending.holder.started
 schema record pending.holder.started type string
 schema record pending.holder.user
@@ -3983,12 +4043,16 @@ schema record source.remote.repository
 schema record source.remote.repository value "github.com/opstruss/catalog"
 schema record source.uses
 schema record source.uses type string
+schema record stack
+schema record stack type string
 schema record state_key
 schema record state_key type string
 schema record tombstone
 schema record tombstone type object
 schema record tombstone.forgotten
 schema record tombstone.forgotten type boolean
+schema record tombstone.migrated
+schema record tombstone.migrated type string
 schema record tombstone.moved_to
 schema record tombstone.moved_to type string
 schema record tombstone.run

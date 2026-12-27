@@ -13,7 +13,6 @@ import (
 
 	"github.com/opstruss/opstruss/internal/expr"
 	"github.com/opstruss/opstruss/internal/graph"
-	"github.com/opstruss/opstruss/internal/schema"
 )
 
 // planFacts are the facts known when a plan is made, the only ones that if,
@@ -29,10 +28,6 @@ var EventFields = map[string][]string{
 	"watch":    {"unit", "stream", "line", "paths"},
 	"after":    {"task", "unit", "outcome", "outputs", "run", "stack"},
 }
-
-// EventSince are the fields of event that came after 1.0, by the level
-// that added each, which a file of an older level cannot read.
-var EventSince = map[string]string{"stack": "1.1"}
 
 // triggerEvent is what event holds in a run of trigger kind, w for a
 // watch: what its source gives, also data, the JSON of a line that a call
@@ -264,17 +259,8 @@ func (c *checker) refs(path []string, v any, pl place) []string {
 						who, pl.fanOut, pl.fanOut, r.Expr)
 					continue
 				}
-				// The fields that the level of the file cannot read yet are
-				// left out of the hint.
-				fields := slices.DeleteFunc(slices.Clone(pl.event), func(f string) bool {
-					return EventSince[f] != "" && schema.Newer(EventSince[f], c.level())
-				})
-				c.add(path, "%s no event.%s; event has %s%s (in ${{ %s }})", who, name, andList(fields),
-					expr.DidYouMean(name, fields), r.Expr)
-				continue
-			}
-			if since := EventSince[name]; since != "" && (pl.event == nil || slices.Contains(pl.event, name)) {
-				c.since(path, "event."+name, since)
+				c.add(path, "%s no event.%s; event has %s%s (in ${{ %s }})", who, name, andList(pl.event),
+					expr.DidYouMean(name, pl.event), r.Expr)
 			}
 		case "opstruss":
 			c.fact(path, name, r, pl)

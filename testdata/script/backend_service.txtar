@@ -39,7 +39,7 @@ stderr '^default/web: the service web runs from .*/one on '
 exec opstruss stop
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -48,7 +48,7 @@ units:
   web:
     service: sleep 30
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -57,7 +57,7 @@ units:
   web:
     service: sleep 30
 -- two/run.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

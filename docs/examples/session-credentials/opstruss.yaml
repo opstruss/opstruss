@@ -1,4 +1,4 @@
-opstruss: "1.0"
+opstruss: "0.1"
 name: infra
 secrets:
   aws_key:
@@ -8,7 +8,7 @@ secrets:
   aws_session:
     env: AWS_SESSION_TOKEN
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
   tofu:
     source: ops.tofu
     pass: [AWS_REGION]

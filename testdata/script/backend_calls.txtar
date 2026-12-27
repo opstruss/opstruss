@@ -120,7 +120,7 @@ exec env LC_ALL=C sort store/.calls
 cmp stdout ../noscan.calls
 
 -- kv/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: kv
 backend:
   uses: ../testplugins/fakebackend
@@ -140,7 +140,7 @@ tasks:
   prefixed:
     set: {names: "${{ size(kv('a*')) }}"}
 -- kvnoscan/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: kvnoscan
 backend:
   uses: ../testplugins/fakebackend
@@ -195,7 +195,7 @@ lock default/_kv.lock
 put default/_kv/job
 unlock default/_kv.lock
 -- three/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: three
 backend:
   uses: ../testplugins/fakebackend
@@ -234,7 +234,7 @@ scan default/
 unlock default/a/state.lock
 unlock default/c/state.lock
 -- unlisted/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: unlisted
 backend:
   uses: ../testplugins/fakebackend
@@ -242,7 +242,7 @@ backend:
 units:
   a: {run: echo a}
 -- scanerror.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: three
 backend:
   uses: ../testplugins/fakebackend
@@ -258,7 +258,7 @@ get default/b/state.json
 get default/c/state.json
 list default/
 -- noscan/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: noscan
 backend:
   uses: ../testplugins/fakebackend
@@ -268,7 +268,7 @@ units:
   b: {run: echo b}
   c: {run: echo c}
 -- thirty/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: thirty
 backend:
   uses: ../testplugins/fakebackend

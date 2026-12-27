@@ -217,6 +217,7 @@ func (c *checker) root() {
 	if c.p.Name == "" && !c.p.component {
 		c.add([]string{"name"}, "a project needs a name")
 	}
+	c.warns = append(c.warns, c.p.root.withdrawn()...)
 }
 
 func (c *checker) uses() {

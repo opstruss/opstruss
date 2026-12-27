@@ -45,9 +45,8 @@ func surface(root string) ([]string, error) {
 	return lines, err
 }
 
-// surfaceLevels is surface with the level that added each line that came
-// after 1.0 and records one: x-since in a schema, or the level of a field
-// of event.
+// surfaceLevels is surface with the level that added each line whose
+// schema records one, as x-since.
 func surfaceLevels(root string) ([]string, map[string]string, error) {
 	var lines []string
 	w := &schemaWalk{dir: filepath.Join(root, "internal", "schema"), files: map[string]map[string]any{}, since: map[string]string{}}
@@ -86,15 +85,7 @@ func surfaceLevels(root string) ([]string, map[string]string, error) {
 	}
 	lines = append(lines, docs...)
 	slices.Sort(lines)
-	since := w.since
-	for kind, fields := range model.EventFields {
-		for _, f := range fields {
-			if lvl := model.EventSince[f]; lvl != "" {
-				since["event "+kind+" "+f] = lvl
-			}
-		}
-	}
-	return slices.Compact(lines), since, nil
+	return slices.Compact(lines), w.since, nil
 }
 
 // schemaWalk writes the lines of the keys of a schema, under the paths a

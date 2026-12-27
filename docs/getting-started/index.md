@@ -29,7 +29,7 @@ with the YAML language server completes and checks it
 
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "1.0"
+opstruss: "0.1"
 name: shop
 ```
 
@@ -53,7 +53,7 @@ and add the unit under a new key `units:` of `opstruss.yaml`:
 ::: details opstruss.yaml so far
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "1.0"
+opstruss: "0.1"
 name: shop
 units:
   site:
@@ -117,7 +117,7 @@ OpenTofu; declare the catalog once under `uses:`, and the unit uses its
 
 ```yaml
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
 ```
 
 Write a module in `infra/main.tf`, after `mkdir infra`:
@@ -142,10 +142,10 @@ Add a unit that reads the outputs of the other two:
 ::: details opstruss.yaml so far
 ```yaml
 # yaml-language-server: $schema=.opstruss/schema.json
-opstruss: "1.0"
+opstruss: "0.1"
 name: shop
 uses:
-  ops: github.com/opstruss/catalog@v1
+  ops: github.com/opstruss/catalog@v0.1
 units:
   site:
     run: |
@@ -200,7 +200,7 @@ Up of stack default: 3 done
 ```
 
 The first command that read `uses:` fetched the catalog and wrote the
-commit that `v1` names to `opstruss.lock`. Commit that file with the
+commit that `v0.1` names to `opstruss.lock`. Commit that file with the
 project, so that every machine and CI run the same plugins until
 `opstruss uses update` moves the pin. A module with providers also
 gets `.terraform.lock.hcl` next to it at its first `up`, the providers

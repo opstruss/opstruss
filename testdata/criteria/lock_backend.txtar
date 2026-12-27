@@ -20,7 +20,7 @@ stdout '"n": 1000'
 ! exists ../store/default/counter/state.lock
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -36,7 +36,7 @@ units:
     outputs:
       n: {type: integer}
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

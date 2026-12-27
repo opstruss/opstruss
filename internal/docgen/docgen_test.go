@@ -18,7 +18,7 @@ func TestSchemaPage(t *testing.T) {
 		"project.json": `{"title": "opstruss.yaml", "description": "A project.", "type": "object",
 			"properties": {
 				"units": {"description": "The units.", "type": "object", "additionalProperties": {"$ref": "#/$defs/unit"}},
-				"mode": {"enum": ["ask", "auto"], "description": "How it asks."}
+				"mode": {"enum": ["ask", "auto"], "description": "How it asks.", "x-since": "0.2"}
 			},
 			"$defs": {
 				"name": {"description": "A name.", "type": "string"},
@@ -43,7 +43,7 @@ func TestSchemaPage(t *testing.T) {
 	project := schemaPage(files, "project.json")
 	for _, want := range []string{
 		"::: v-pre\n\n# opstruss.yaml\n\nA project.\n",
-		"| `units` | map of [Unit](#unit) | The units. |\n| `mode` | one of `ask`, `auto` | How it asks. |\n",
+		"| `units` | map of [Unit](#unit) | The units. |\n| `mode` (since 0.2) | one of `ask`, `auto` | How it asks. |\n",
 		"## Unit {#unit}\n\nA unit.\n",
 		"| `run` (required) | list of string | The \\*program\\*, as &lt;cmd&gt;. |\n",
 		"| `needs` | list of string |  |\n",

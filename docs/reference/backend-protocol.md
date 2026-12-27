@@ -4,11 +4,11 @@ A plugin backend keeps the state of OpsTruss somewhere other than
 `.opstruss/state/`, such as a bucket that a team and CI share. It is a
 program that `backend.run` of its `opstruss.plugin.yaml` names, and a
 project uses it through `backend:`. This page is what such a program can
-rely on, since 1.1.
+rely on.
 
 ```yaml
 # opstruss.plugin.yaml
-opstruss: "1.1"
+opstruss: "0.1"
 name: s3
 requires: [aws, jq]
 inputs:

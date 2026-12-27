@@ -101,7 +101,7 @@ exec opstruss state list
 ! stdout nn
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   api:
@@ -113,7 +113,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- local.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   api:
@@ -125,7 +125,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- fake.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -140,7 +140,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- a/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -152,7 +152,7 @@ units:
   zz:
     run: echo zz v1
 -- b/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -164,7 +164,7 @@ units:
   zz:
     run: echo zz v1
 -- b2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -179,7 +179,7 @@ units:
     needs: [zz]
     run: touch nn.ran
 -- s2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -191,7 +191,7 @@ units:
   zz:
     run: echo zz v1
 -- s2v.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend

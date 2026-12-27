@@ -72,7 +72,7 @@ units:
 "installed":["a"]
 -- own/opstruss.plugin.yaml --
 name: own
-opstruss: "1.0"
+opstruss: "0.1"
 inputs:
   items: {type: array, items: {type: string}, default: []}
   fail: {type: boolean, default: false}

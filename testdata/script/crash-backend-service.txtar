@@ -24,7 +24,7 @@ stdout '^default/web: destroy: stopped$'
 exec opstruss stop
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -33,7 +33,7 @@ units:
   web:
     service: sleep 30
 -- two/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend

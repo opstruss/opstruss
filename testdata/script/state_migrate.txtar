@@ -221,7 +221,7 @@ stderr 'this checkout keeps the state of stack default in fake:.*/p2 through \.\
 ! exists $WORK/p9/default
 
 -- one/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   web:
@@ -233,7 +233,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- fake.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -246,7 +246,7 @@ tasks:
     steps:
       - kv: {key: last, value: hello}
 -- fake2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -255,13 +255,13 @@ units:
   web:
     run: echo web ran again
 -- local2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   web:
     run: echo web ran again
 -- a/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -270,7 +270,7 @@ units:
   web:
     run: echo web ran
 -- b/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -279,7 +279,7 @@ units:
   web:
     run: echo web ran
 -- c/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -288,13 +288,13 @@ units:
   web:
     run: echo web ran
 -- d/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 units:
   web:
     run: echo web ran
 -- e/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -303,7 +303,7 @@ units:
   web:
     run: echo web ran
 -- s2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -312,19 +312,19 @@ units:
   web:
     run: echo web ran
 -- tool/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   infra:
     uses: ../testplugins/faketool
 -- toollocal.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   infra:
     uses: ../testplugins/faketool
 -- toolfake.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -333,7 +333,7 @@ units:
   infra:
     uses: ../testplugins/faketool
 -- g/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 stacks:
   prod: {}
@@ -345,7 +345,7 @@ units:
     needs: [tools]
     run: echo zone
 -- gfake.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -360,7 +360,7 @@ units:
     needs: [tools]
     run: echo zone
 -- in/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 inputs:
   place: {default: ../p1}
@@ -371,7 +371,7 @@ units:
   web:
     run: echo web ran
 -- s2b.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shared
 backend:
   uses: ../testplugins/fakebackend
@@ -380,7 +380,7 @@ units:
   web:
     run: echo web ran again
 -- f/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -389,7 +389,7 @@ units:
   web:
     run: echo web ran
 -- f2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../fb2
@@ -398,13 +398,13 @@ units:
   web:
     run: echo web ran
 -- h/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   web:
     run: echo web ran
 -- s6.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 backend:
   uses: ../testplugins/fakebackend
@@ -415,7 +415,7 @@ units:
 -- stray.json --
 {"version": 1, "id": "1b2e91d0", "address": "default/stray"}
 -- sec/opstruss.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 secrets:
   token: {env: FAKE_TOKEN}
@@ -426,13 +426,13 @@ units:
   web:
     run: echo web ran
 -- seclocal.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 units:
   web:
     run: echo web ran
 -- seclocal2.yaml --
-opstruss: "1.1"
+opstruss: "0.1"
 name: shop
 secrets:
   token: {env: FAKE_TOKEN}

@@ -301,6 +301,9 @@ func (c *checker) readPackage(dir string) (*Package, error) {
 			return nil, err
 		}
 		c.probs = append(c.probs, probs...)
+		if pl != nil {
+			c.warns = append(c.warns, pl.warnings...)
+		}
 		pkg.Plugin, pkg.broken = pl, pkg.broken || pl == nil || len(probs) > 0
 		if !pkg.broken && !c.p.Sources.Options.Discovery {
 			for _, name := range slices.Sorted(maps.Keys(pl.Bin)) {
