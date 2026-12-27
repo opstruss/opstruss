@@ -24,6 +24,16 @@ stderr '\.\./repo/plugins/demo/opstruss.plugin.yaml:1:1: opstruss: 1.0 is a leve
 stderr '\.\./repo/site/opstruss.yaml:1:1: opstruss: 1.0 is a level'
 stderr '\.\./repo/opstruss.catalog.yaml:1:1: opstruss: 1.0 is a level'
 
+# a file gets one warning, also when two paths lead to it, in one stack or
+# in two; it names the file to change
+cd $WORK/paths
+symlink alias -> plugins/demo
+exec opstruss validate
+stderr -count=1 'withdrawn v1 series'
+stderr 'plugins/demo/opstruss.plugin.yaml:1:1: opstruss: 1.0 is a level'
+exec opstruss plan --stack both --json
+stdout -count=1 'withdrawn v1 series'
+
 # a project of level 0.1 gets no warning of the catalog of level 1.0
 cd $WORK/current
 exec opstruss validate
@@ -61,6 +71,26 @@ units:
     uses: ../repo/plugins/demo
   web:
     uses: ops.site
+-- paths/opstruss.yaml --
+opstruss: "0.1"
+name: shop
+stacks:
+  both:
+    include: [real.yaml, alias.yaml]
+  one:
+    include: [alias.yaml]
+-- paths/real.yaml --
+uses:
+  first: ./plugins/demo
+-- paths/alias.yaml --
+uses:
+  second: ./alias
+-- paths/plugins/demo/opstruss.plugin.yaml --
+opstruss: "1.0"
+name: demo
+tasks:
+  up:
+    run: [echo, up]
 -- current/opstruss.yaml --
 opstruss: "0.1"
 name: shop

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"path/filepath"
 	"regexp"
 	"strconv"
 
@@ -81,13 +82,21 @@ func newerFile(doc *yaml.Node, file string) error {
 
 // withdrawn warns of the level of doc when it is one of the withdrawn v1
 // series. A file in a git source, named by its address, is not for the
-// project to change, so it gets no warning.
-func (d *document) withdrawn() Problems {
+// project to change, so it gets no warning. The warning names the file
+// itself, without symlinks, relative to base as d.file is, so that a file
+// read through two paths gives the same warning twice, which check drops.
+func (d *document) withdrawn(base string) Problems {
 	l, _ := d.value["opstruss"].(string)
 	if d.name != d.file || schema.Current(l) == l {
 		return nil
 	}
-	return Problems{d.problem([]string{"opstruss"}, "%s is a level of the withdrawn v1 series, read as %s; write opstruss: %q", l, schema.Current(l), Level)}
+	pr := d.problem([]string{"opstruss"}, "%s is a level of the withdrawn v1 series, read as %s; write opstruss: %q", l, schema.Current(l), Level)
+	if real, err := filepath.EvalSymlinks(filepath.Join(base, d.file)); err == nil {
+		if rel, err := filepath.Rel(base, real); err == nil {
+			pr.File = rel
+		}
+	}
+	return Problems{pr}
 }
 
 func checkTags(n *yaml.Node, file string) error {
