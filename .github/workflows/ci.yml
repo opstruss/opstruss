@@ -112,12 +112,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The examples that use the catalog run with its branch for these
-      # forms until that is merged, and with the tofu and jq that it pins.
+      # The examples that use the catalog run with its main branch, and with
+      # the tofu and jq that it pins.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: opstruss/catalog
-          ref: feat/uses-and-env-keys
           path: catalog
           persist-credentials: false
       - *go-cache
